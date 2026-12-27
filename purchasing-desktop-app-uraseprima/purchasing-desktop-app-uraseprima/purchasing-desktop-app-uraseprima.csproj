@@ -49,6 +49,7 @@
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="ClosedXML" Version="0.105.0" />
     <PackageReference Include="Guna.UI2.WinForms" Version="2.0.4.7" />
     <PackageReference Include="MySql.Data" Version="9.4.0" />
     <PackageReference Include="QuestPDF" Version="2026.7.2" />
@@ -72,6 +73,9 @@
     <Compile Include="Forms\FrmBuatPp.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="Forms\FrmBuatRetur.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="Forms\FrmDbConfig.cs">
       <SubType>Form</SubType>
     </Compile>
@@ -88,12 +92,16 @@
     <Compile Include="Models\GudangConfigModel.cs" />
     <Compile Include="Models\OrderPembelianModel.cs" />
     <Compile Include="Models\PengajuanModel.cs" />
+    <Compile Include="Models\ReturModel.cs" />
     <Compile Include="Models\SupplierModel.cs" />
     <Compile Include="Models\UserModel.cs" />
     <Compile Include="Modules\UcAuditLog.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Modules\UcDashboard.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="Modules\UcExportAccurate.cs">
       <SubType>UserControl</SubType>
     </Compile>
     <Compile Include="Modules\UcKatalogBarang.cs">
@@ -124,9 +132,12 @@
     <Compile Include="Repositories\GudangConfigRepository.cs" />
     <Compile Include="Repositories\OrderPembelianRepository.cs" />
     <Compile Include="Repositories\PengajuanRepository.cs" />
+    <Compile Include="Repositories\ReturPembelianRepository.cs" />
     <Compile Include="Repositories\SupplierRepository.cs" />
     <Compile Include="Repositories\UserRepository.cs" />
+    <Compile Include="Services\AccurateXmlExportService.cs" />
     <Compile Include="Services\DocumentPrintService.cs" />
+    <Compile Include="Services\PurchasingReportService.cs" />
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.Designer.cs</LastGenOutput>

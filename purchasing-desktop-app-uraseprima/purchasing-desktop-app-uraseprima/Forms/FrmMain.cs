@@ -143,7 +143,7 @@ namespace PurchasingUP.Forms
             AddNavButton(pnlNavList, "Pengajuan (PP)", "PP", ref y);
             AddNavButton(pnlNavList, "Order Pembelian", "OP", ref y);
             AddNavButton(pnlNavList, "Terima Barang", "BTB", ref y);
-            AddSoonButton(pnlNavList, "Export ACCURATE", ref y);
+            AddNavButton(pnlNavList, "Export & Laporan", "EXPORT", ref y);
 
             y += 10;
             y = AddSectionLabel(pnlNavList, "DATA & SISTEM", y);
@@ -274,33 +274,6 @@ namespace PurchasingUP.Forms
             return btn;
         }
 
-        private void AddSoonButton(Control parent, string text, ref int y)
-        {
-            var btn = new Guna2Button
-            {
-                Text = "  " + text.Replace("&", "&&"),
-                Location = new Point(10, y),
-                Size = new Size(198, 34),
-                BorderRadius = 6,
-                FillColor = Color.Transparent,
-                HoverState = { FillColor = ColorTranslator.FromHtml("#1F3357") },
-                ForeColor = ColorTranslator.FromHtml("#64748B"),
-                Font = UiTheme.FontBody,
-                TextAlign = HorizontalAlignment.Left,
-                Cursor = Cursors.Hand
-            };
-            btn.Click += (s, e) =>
-            {
-                MessageBox.Show(
-                    $"Menu {text} belum aktif — sedang disiapkan pada tahap berikutnya.",
-                    text,
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
-            };
-            parent.Controls.Add(btn);
-            y += 37;
-        }
-
         private void ApplyRolePermissions()
         {
             _btnNavGudang.Visible = UserSession.CanManageGudangConfig;
@@ -341,6 +314,11 @@ namespace PurchasingUP.Forms
                 case "BTB":
                     _lblPageTitle.Text = "Terima Barang (BTB)";
                     view = new UcTerimaBarang();
+                    break;
+
+                case "EXPORT":
+                    _lblPageTitle.Text = "Export ACCURATE & Laporan";
+                    view = new UcExportAccurate();
                     break;
 
                 case "BARANG":

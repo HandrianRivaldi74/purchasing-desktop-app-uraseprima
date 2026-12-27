@@ -530,6 +530,107 @@ namespace PurchasingUP.Services
             return outPath;
         }
 
+        /// <summary>
+        /// Mencetak Bukti Retur Pembelian ke Supplier (PDF siap print).
+        /// </summary>
+        public static string CetakBuktiRetur(ReturHeaderModel retur, bool openAfterGenerate = true)
+        {
+            if (retur == null) throw new ArgumentNullException(nameof(retur));
+            EnsureLicense();
+
+            string outPath = GetOutputPath("RETUR", retur.NoRetur);
+            string logoPath = ResolveBlackLogoPath();
+
+            Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(24);
+                    page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Segoe UI"));
+
+                    page.Header().Column(col =>
+                    {
+                        col.Item().Row(row =>
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                if (!string.IsNullOrEmpty(logoPath))
+                                    c.Item().Height(28).Image(logoPath);
+                                else
+                                    c.Item().Text("PT. URASE PRIMA").Bold().FontSize(13);
+
+                                c.Item().PaddingTop(2).Text("BUKTI RETUR PEMBELIAN KE SUPPLIER").Bold().FontSize(12).FontColor("#DC2626");
+                            });
+
+                            row.ConstantItem(235).Border(0.75f).BorderColor("#CBD5E1").Padding(6).Column(c =>
+                            {
+                                c.Item().Text($"No. Retur  : {retur.NoRetur}").Bold();
+                                c.Item().Text($"Ref. BTB   : {retur.NoBtb}");
+                                c.Item().Text($"Tanggal    : {retur.TanggalRetur.ToString("dd MMMM yyyy", IdCulture)}");
+                                c.Item().Text($"Gudang     : {retur.AsalGudang}");
+                            });
+                        });
+
+                        col.Item().PaddingTop(8).LineHorizontal(1).LineColor("#DC2626");
+                    });
+
+                    page.Content().PaddingTop(10).Column(col =>
+                    {
+                        col.Item().Border(0.5f).BorderColor("#E2E8F0").Background("#FEF2F2").Padding(8).Column(c =>
+                        {
+                            c.Item().Text($"Supplier : {retur.NamaSupplier}").Bold();
+                            c.Item().Text($"Alasan   : {retur.AlasanRetur}");
+                            c.Item().Text($"Buka Sisa OP untuk Pengganti: {(retur.BukaSisaOp ? "YA" : "TIDAK")}").FontSize(8.5f);
+                        });
+
+                        col.Item().PaddingTop(10).Table(table =>
+                        {
+                            table.ColumnsDefinition(cols =>
+                            {
+                                cols.ConstantColumn(26);
+                                cols.ConstantColumn(90);
+                                cols.RelativeColumn(3);
+                                cols.ConstantColumn(86);
+                                cols.RelativeColumn(1.5f);
+                            });
+
+                            table.Header(h =>
+                            {
+                                HeaderCell(h.Cell(), "No", true);
+                                HeaderCell(h.Cell(), "Kode", false);
+                                HeaderCell(h.Cell(), "Nama Barang", false);
+                                HeaderCell(h.Cell(), "Qty Retur", true);
+                                HeaderCell(h.Cell(), "Kondisi", true);
+                            });
+
+                            for (int i = 0; i < retur.Details.Count; i++)
+                            {
+                                var it = retur.Details[i];
+                                BodyCell(table.Cell(), (i + 1).ToString(), true);
+                                BodyCell(table.Cell(), it.KodeBarang, false);
+                                BodyCell(table.Cell(), it.NamaBarang, false);
+                                BodyCell(table.Cell(), $"{it.QtyReturDasar:#,##0.##} {it.SatuanDasar}", true);
+                                BodyCell(table.Cell(), it.KondisiBarang ?? "-", true);
+                            }
+                        });
+
+                        col.Item().PaddingTop(28).Row(row =>
+                        {
+                            SignatureBox(row.RelativeItem(), "Dibuat Oleh,", retur.DibuatOleh ?? "( ...................... )");
+                            SignatureBox(row.RelativeItem(), "Mengetahui,", "( ...................... )");
+                            SignatureBox(row.RelativeItem(), "Penerima (Supplier),", "( ...................... )");
+                        });
+                    });
+
+                    page.Footer().AlignRight().Text($"Dicetak {DateTime.Now:dd/MM/yyyy HH:mm} — Purchasing_UP").FontSize(7.5f).FontColor("#64748B");
+                });
+            }).GeneratePdf(outPath);
+
+            if (openAfterGenerate) OpenFile(outPath);
+            return outPath;
+        }
+
         private static byte[] RenderCode128Png(string content, int width, int height)
         {
             var writer = new BarcodeWriter
