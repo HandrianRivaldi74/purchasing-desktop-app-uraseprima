@@ -150,7 +150,7 @@ namespace PurchasingUP.Forms
             var lblAppSub = new Label
             {
                 Text = "Purchasing  ·  Obat · Engineering · Warehouse",
-                Font = new Font("Segoe UI", 9f, FontStyle.Regular),
+                Font = UiTheme.FontSmall,
                 ForeColor = ColorTranslator.FromHtml("#CBD5E1"),
                 AutoSize = true,
                 Location = new Point(36, 96),
@@ -183,7 +183,7 @@ namespace PurchasingUP.Forms
             var lblTitle = new Label
             {
                 Text = "Masuk",
-                Font = new Font("Century Gothic", 15f, FontStyle.Bold),
+                Font = UiTheme.FontPageTitle,
                 ForeColor = UiTheme.TextPrimary,
                 AutoSize = true,
                 Location = new Point(padX, 22),
@@ -205,7 +205,7 @@ namespace PurchasingUP.Forms
             _txtUsername = new Guna2TextBox
             {
                 AutoScaleMode = AutoScaleMode.None,
-                Font = new Font("Segoe UI", 10f),
+                Font = UiTheme.CreateFont(UiTheme.UiFontFamily, 10f),
                 Location = new Point(padX, 86),
                 Size = new Size(fieldWidth, 40),
                 BorderRadius = 6,
@@ -248,7 +248,7 @@ namespace PurchasingUP.Forms
             _txtPassword = new Guna2TextBox
             {
                 AutoScaleMode = AutoScaleMode.None,
-                Font = new Font("Segoe UI", 10f),
+                Font = UiTheme.CreateFont(UiTheme.UiFontFamily, 10f),
                 Location = new Point(padX, 166),
                 Size = new Size(fieldWidth, 40),
                 BorderRadius = 6,
@@ -332,7 +332,7 @@ namespace PurchasingUP.Forms
 
             _lblServerInfo = new Label
             {
-                Font = new Font("Consolas", 8.5f),
+                Font = UiTheme.FontMono,
                 ForeColor = UiTheme.TextMuted,
                 AutoSize = true,
                 Location = new Point(padX + 14, 16),

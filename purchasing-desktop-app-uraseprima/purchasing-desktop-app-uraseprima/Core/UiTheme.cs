@@ -1,6 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.Drawing;
+using System.Drawing.Text;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Windows.Forms;
 
@@ -8,7 +11,7 @@ namespace PurchasingUP.Core
 {
     public static class UiTheme
     {
-        // Palet Warna Standar PT. Urase Prima (Seragam dengan Dashboard Gudang Obat)
+        // Palet Warna Standar PT. Urase Prima
         public static readonly Color NavyDark = ColorTranslator.FromHtml("#1A2B4C");
         public static readonly Color NavyHover = ColorTranslator.FromHtml("#243B66");
         public static readonly Color NavyActive = ColorTranslator.FromHtml("#2A4759");
@@ -23,7 +26,7 @@ namespace PurchasingUP.Core
         public static readonly Color RowAlt = ColorTranslator.FromHtml("#F8FAFC");
         public static readonly Color RowSelect = ColorTranslator.FromHtml("#E0F2FE");
 
-        public static readonly Color TextPrimary = ColorTranslator.FromHtml("#1E293B");
+        public static readonly Color TextPrimary = ColorTranslator.FromHtml("#0F172A");
         public static readonly Color TextSecondary = ColorTranslator.FromHtml("#475569");
         public static readonly Color TextMuted = ColorTranslator.FromHtml("#64748B");
 
@@ -35,16 +38,67 @@ namespace PurchasingUP.Core
         public static readonly Color InfoSoft = ColorTranslator.FromHtml("#DBEAFE");
         public static readonly Color Indigo = ColorTranslator.FromHtml("#4F46E5");
 
-        // Tipografi Standar
-        public static readonly Font FontBrand = new Font("Century Gothic", 14f, FontStyle.Bold);
-        public static readonly Font FontPageTitle = new Font("Century Gothic", 15f, FontStyle.Bold);
-        public static readonly Font FontCardTitle = new Font("Century Gothic", 10.5f, FontStyle.Bold);
-        public static readonly Font FontKpiValue = new Font("Century Gothic", 22f, FontStyle.Bold);
-        public static readonly Font FontBody = new Font("Segoe UI", 9.5f, FontStyle.Regular);
-        public static readonly Font FontBodyBold = new Font("Segoe UI", 9.5f, FontStyle.Bold);
-        public static readonly Font FontSmall = new Font("Segoe UI", 8.5f, FontStyle.Regular);
-        public static readonly Font FontSmallBold = new Font("Segoe UI", 8.5f, FontStyle.Bold);
-        public static readonly Font FontMono = new Font("Consolas", 9.5f, FontStyle.Regular);
+        // Sistem Tipografi Modern (Windows 11 Fluent + Industrial Precision dengan fallback aman Windows 10)
+        private static readonly HashSet<string> InstalledFonts = LoadInstalledFonts();
+
+        public static readonly string DisplayFontFamily = PickFont("Bahnschrift SemiBold", "Bahnschrift", "Segoe UI Variable Display Semib", "Segoe UI Semibold", "Segoe UI");
+        public static readonly string UiFontFamily = PickFont("Segoe UI Variable Text", "Segoe UI");
+        public static readonly string UiSemiBoldFamily = PickFont("Segoe UI Variable Text Semibold", "Segoe UI Semibold", "Segoe UI");
+        public static readonly string MonoFontFamily = PickFont("Cascadia Mono", "Consolas", "Courier New");
+
+        public static readonly Font FontBrand = CreateFont(DisplayFontFamily, 14.5f, FontStyle.Regular);
+        public static readonly Font FontPageTitle = CreateFont(DisplayFontFamily, 15.5f, FontStyle.Regular);
+        public static readonly Font FontCardTitle = CreateFont(DisplayFontFamily, 11f, FontStyle.Regular);
+        public static readonly Font FontKpiValue = CreateFont(DisplayFontFamily, 23f, FontStyle.Regular);
+        public static readonly Font FontBody = CreateFont(UiFontFamily, 9.5f, FontStyle.Regular);
+        public static readonly Font FontBodyBold = CreateFont(UiSemiBoldFamily, 9.5f, FontStyle.Bold);
+        public static readonly Font FontSmall = CreateFont(UiFontFamily, 8.5f, FontStyle.Regular);
+        public static readonly Font FontSmallBold = CreateFont(UiSemiBoldFamily, 8.5f, FontStyle.Bold);
+        public static readonly Font FontMicroBold = CreateFont(UiSemiBoldFamily, 7.5f, FontStyle.Bold);
+        public static readonly Font FontMono = CreateFont(MonoFontFamily, 8.5f, FontStyle.Regular);
+
+        private static HashSet<string> LoadInstalledFonts()
+        {
+            try
+            {
+                using (var fc = new InstalledFontCollection())
+                {
+                    return new HashSet<string>(fc.Families.Select(f => f.Name), StringComparer.OrdinalIgnoreCase);
+                }
+            }
+            catch
+            {
+                return new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            }
+        }
+
+        public static string PickFont(params string[] candidates)
+        {
+            foreach (var name in candidates)
+            {
+                if (InstalledFonts.Contains(name))
+                    return name;
+            }
+            return "Segoe UI";
+        }
+
+        public static Font CreateFont(string family, float size, FontStyle style = FontStyle.Regular)
+        {
+            try
+            {
+                // Bahnschrift SemiBold / Segoe UI Semibold sudah memiliki bobot bawaan sehingga Regular tampil paling tajam
+                if (family.IndexOf("Semibold", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    family.IndexOf("Semib", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return new Font(family, size, FontStyle.Regular);
+                }
+                return new Font(family, size, style);
+            }
+            catch
+            {
+                return new Font("Segoe UI", size, style);
+            }
+        }
 
         public static Color GetGudangColor(string kodeGudang)
         {

@@ -179,10 +179,10 @@ namespace PurchasingUP.Forms
             _lblPageTitle = new Label
             {
                 Text = "Dashboard",
-                Font = new Font("Century Gothic", 14f, FontStyle.Bold),
+                Font = UiTheme.FontPageTitle,
                 ForeColor = UiTheme.NavyDark,
                 AutoSize = true,
-                Location = new Point(22, 14),
+                Location = new Point(22, 13),
                 UseMnemonic = false
             };
 
@@ -199,7 +199,7 @@ namespace PurchasingUP.Forms
             _lblUserRole = new Label
             {
                 Text = UserSession.Role,
-                Font = new Font("Segoe UI", 7.5f, FontStyle.Bold),
+                Font = UiTheme.FontMicroBold,
                 ForeColor = UiTheme.Emerald,
                 BackColor = UiTheme.EmeraldSoft,
                 AutoSize = true,
@@ -241,7 +241,7 @@ namespace PurchasingUP.Forms
             var lbl = new Label
             {
                 Text = text,
-                Font = new Font("Segoe UI", 7.5f, FontStyle.Bold),
+                Font = UiTheme.FontMicroBold,
                 ForeColor = ColorTranslator.FromHtml("#64748B"),
                 AutoSize = true,
                 Location = new Point(16, y),
