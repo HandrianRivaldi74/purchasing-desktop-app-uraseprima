@@ -1,5 +1,7 @@
 using System;
 using System.Diagnostics;
+using System.Drawing;
+using System.Drawing.Imaging;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -7,6 +9,8 @@ using QuestPDF.Fluent;
 using QuestPDF.Helpers;
 using QuestPDF.Infrastructure;
 using PurchasingUP.Models;
+using ZXing;
+using ZXing.Common;
 
 namespace PurchasingUP.Services
 {
@@ -337,6 +341,215 @@ namespace PurchasingUP.Services
                 OpenFile(outPath);
 
             return outPath;
+        }
+
+        /// <summary>
+        /// Mencetak Bukti Terima Barang (BTB) PDF siap print.
+        /// </summary>
+        public static string CetakBuktiTerimaBarang(BtbHeaderModel btb, bool openAfterGenerate = true)
+        {
+            if (btb == null) throw new ArgumentNullException(nameof(btb));
+            EnsureLicense();
+
+            string outPath = GetOutputPath("BTB", btb.NoBtb);
+            string logoPath = ResolveBlackLogoPath();
+
+            Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(24);
+                    page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Segoe UI"));
+
+                    page.Header().Column(col =>
+                    {
+                        col.Item().Row(row =>
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                if (!string.IsNullOrEmpty(logoPath))
+                                    c.Item().Height(28).Image(logoPath);
+                                else
+                                    c.Item().Text("PT. URASE PRIMA").Bold().FontSize(13);
+
+                                c.Item().PaddingTop(2).Text("BUKTI TERIMA BARANG (BTB)").Bold().FontSize(12).FontColor("#1A2B4C");
+                            });
+
+                            row.ConstantItem(235).Border(0.75f).BorderColor("#CBD5E1").Padding(6).Column(c =>
+                            {
+                                c.Item().Text($"No. BTB    : {btb.NoBtb}").Bold();
+                                c.Item().Text($"Tanggal    : {btb.TanggalBtb.ToString("dd MMMM yyyy", IdCulture)}");
+                                c.Item().Text($"Gudang     : {btb.AsalGudang}   |   Sumber: {btb.Sumber}");
+                                if (!string.IsNullOrWhiteSpace(btb.NoOp) && btb.NoOp != "-")
+                                    c.Item().Text($"No. OP     : {btb.NoOp}");
+                            });
+                        });
+
+                        col.Item().PaddingTop(8).LineHorizontal(1).LineColor("#1A2B4C");
+                    });
+
+                    page.Content().PaddingTop(10).Column(col =>
+                    {
+                        col.Item().Border(0.5f).BorderColor("#E2E8F0").Background("#F8FAFC").Padding(8).Row(row =>
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text("DITERIMA DARI SUPPLIER").FontSize(7.5f).Bold().FontColor("#64748B");
+                                c.Item().Text(btb.NamaSupplier ?? "-").Bold().FontSize(10.5f);
+                            });
+                            row.ConstantItem(200).Column(c =>
+                            {
+                                c.Item().Text($"No. Surat Jalan : {btb.NoSuratJalan ?? "-"}");
+                                c.Item().Text($"Diterima Oleh   : {btb.DiterimaOleh ?? "-"}");
+                            });
+                        });
+
+                        col.Item().PaddingTop(10).Table(table =>
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.ConstantColumn(24);
+                                columns.ConstantColumn(86);
+                                columns.RelativeColumn(3);
+                                columns.ConstantColumn(80);
+                                columns.ConstantColumn(80);
+                                columns.ConstantColumn(58);
+                                columns.RelativeColumn(1.6f);
+                            });
+
+                            table.Header(header =>
+                            {
+                                HeaderCell(header.Cell(), "No", true);
+                                HeaderCell(header.Cell(), "Kode", false);
+                                HeaderCell(header.Cell(), "Nama Barang", false);
+                                HeaderCell(header.Cell(), "Qty Datang", true);
+                                HeaderCell(header.Cell(), "Masuk Stok", true);
+                                HeaderCell(header.Cell(), "Rak", true);
+                                HeaderCell(header.Cell(), "Batch / Catatan", false);
+                            });
+
+                            for (int i = 0; i < btb.Details.Count; i++)
+                            {
+                                var it = btb.Details[i];
+                                BodyCell(table.Cell(), (i + 1).ToString(), true);
+                                BodyCell(table.Cell(), it.KodeBarang ?? "-", false);
+                                BodyCell(table.Cell(), it.NamaBarang, false);
+                                BodyCell(table.Cell(), $"{it.QtyInput:#,##0.##} {it.SatuanInput}", true);
+                                BodyCell(table.Cell(), $"{it.QtyMasukDasar:#,##0.##} {it.SatuanDasar}", true);
+                                BodyCell(table.Cell(), string.IsNullOrWhiteSpace(it.KodeRakTujuan) ? "-" : it.KodeRakTujuan, true);
+
+                                string note = string.Join(" | ", new[] { it.NoBatchAtauSn, it.Keterangan }
+                                    .Where(s => !string.IsNullOrWhiteSpace(s) && s != "-"));
+                                BodyCell(table.Cell(), note, false);
+                            }
+                        });
+
+                        if (!string.IsNullOrWhiteSpace(btb.Keterangan))
+                            col.Item().PaddingTop(8).Text($"Catatan: {btb.Keterangan}").FontSize(8.5f).Italic();
+
+                        col.Item().PaddingTop(26).Row(row =>
+                        {
+                            SignatureBox(row.RelativeItem(), "Pengirim / Supir,", "( ...................... )");
+                            SignatureBox(row.RelativeItem(), "Diterima Oleh,", btb.DiterimaOleh ?? "( ...................... )");
+                            SignatureBox(row.RelativeItem(), "Gudang / Mengetahui,", "( ...................... )");
+                        });
+                    });
+
+                    page.Footer().AlignRight().Text($"Dicetak {DateTime.Now:dd/MM/yyyy HH:mm} — Purchasing_UP").FontSize(7.5f).FontColor("#64748B");
+                });
+            }).GeneratePdf(outPath);
+
+            if (openAfterGenerate) OpenFile(outPath);
+            return outPath;
+        }
+
+        /// <summary>
+        /// Mencetak stiker barcode Code 128 per item BTB (format grid 2 kolom siap cetak stiker).
+        /// </summary>
+        public static string CetakStikerBarcodeBtb(BtbHeaderModel btb, bool openAfterGenerate = true)
+        {
+            if (btb == null || btb.Details == null || btb.Details.Count == 0)
+                throw new InvalidOperationException("Tidak ada item BTB untuk dicetak stikernya.");
+
+            EnsureLicense();
+            string outPath = GetOutputPath("BARCODE", btb.NoBtb);
+
+            Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(18);
+                    page.DefaultTextStyle(x => x.FontSize(8).FontFamily("Segoe UI"));
+
+                    page.Header().PaddingBottom(8).Row(r =>
+                    {
+                        r.RelativeItem().Text($"STIKER BARCODE CODE 128 — {btb.NoBtb} ({btb.AsalGudang})").Bold().FontSize(10).FontColor("#1A2B4C");
+                        r.ConstantItem(120).AlignRight().Text(btb.TanggalBtb.ToString("dd/MM/yyyy"));
+                    });
+
+                    page.Content().Table(table =>
+                    {
+                        table.ColumnsDefinition(cols =>
+                        {
+                            cols.RelativeColumn();
+                            cols.RelativeColumn();
+                        });
+
+                        foreach (var it in btb.Details)
+                        {
+                            string barcodeText = string.IsNullOrWhiteSpace(it.KodeBarang) || it.KodeBarang == "-"
+                                ? btb.NoBtb
+                                : it.KodeBarang.Trim();
+
+                            byte[] pngBytes = RenderCode128Png(barcodeText, 320, 72);
+
+                            table.Cell().Padding(5).Border(0.75f).BorderColor("#94A3B8").Padding(8).Column(c =>
+                            {
+                                c.Item().Row(r =>
+                                {
+                                    r.RelativeItem().Text(it.NamaBarang).Bold().FontSize(8.5f);
+                                    r.ConstantItem(42).AlignRight().Text(btb.AsalGudang).Bold().FontColor("#1B7A4C");
+                                });
+                                c.Item().PaddingTop(4).AlignCenter().Height(42).Image(pngBytes);
+                                c.Item().PaddingTop(2).AlignCenter().Text(barcodeText).FontFamily("Consolas").Bold().FontSize(8.5f);
+                                c.Item().PaddingTop(3).Row(r =>
+                                {
+                                    r.RelativeItem().Text($"Qty: {it.QtyMasukDasar:#,##0.##} {it.SatuanDasar}");
+                                    r.RelativeItem().AlignRight().Text($"Rak: {(string.IsNullOrWhiteSpace(it.KodeRakTujuan) ? "-" : it.KodeRakTujuan)}");
+                                });
+                                c.Item().Text($"BTB: {btb.NoBtb}  ·  {btb.TanggalBtb:dd/MM/yy}").FontSize(7).FontColor("#64748B");
+                            });
+                        }
+                    });
+                });
+            }).GeneratePdf(outPath);
+
+            if (openAfterGenerate) OpenFile(outPath);
+            return outPath;
+        }
+
+        private static byte[] RenderCode128Png(string content, int width, int height)
+        {
+            var writer = new BarcodeWriter
+            {
+                Format = BarcodeFormat.CODE_128,
+                Options = new EncodingOptions
+                {
+                    Width = width,
+                    Height = height,
+                    Margin = 2,
+                    PureBarcode = true
+                }
+            };
+
+            using (Bitmap bmp = writer.Write(content))
+            using (var ms = new MemoryStream())
+            {
+                bmp.Save(ms, System.Drawing.Imaging.ImageFormat.Png);
+                return ms.ToArray();
+            }
         }
 
         private static void HeaderCell(IContainer cell, string text, bool center)

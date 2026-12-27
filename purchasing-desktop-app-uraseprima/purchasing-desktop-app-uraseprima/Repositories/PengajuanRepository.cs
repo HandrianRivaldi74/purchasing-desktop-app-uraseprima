@@ -475,6 +475,144 @@ namespace PurchasingUP.Repositories
             return imported;
         }
 
+        /// <summary>
+        /// Menarik PP aktif dari aplikasi Engineering (sip3.pembelian + sip3.barang_dibeli)
+        /// ke database pusat purchasing.
+        /// </summary>
+        public int TarikPpLokalEngineering(out int totalSudahAda)
+        {
+            totalSudahAda = 0;
+            var cfgEng = _gudangRepo.GetByKode("ENG");
+            if (cfgEng == null || !cfgEng.Aktif) return 0;
+
+            string dbGudang = string.IsNullOrWhiteSpace(cfgEng.DbName) ? "gudang" : cfgEng.DbName.Trim();
+            int imported = 0;
+
+            using (var conn = DbHelper.CreateConnection())
+            {
+                conn.Open();
+
+                DataTable dtHeaders;
+                try
+                {
+                    dtHeaders = DbHelper.Query(conn, null, @"
+                        SELECT p.kd_pembelian, p.tgl_pembelian, p.kd_divisi,
+                               COALESCE(d.divisi, p.kd_divisi, 'ENGINEERING') AS nama_divisi,
+                               COALESCE(p.status, 'BARU') AS status_eng,
+                               COALESCE(p.keterangan, '') AS keterangan
+                        FROM `sip3`.`pembelian` p
+                        LEFT JOIN `sip3`.`divisi` d ON d.kd_divisi = p.kd_divisi
+                        WHERE COALESCE(p.status, '') NOT IN ('SELESAI', 'BATAL', 'DIBATALKAN')
+                          AND p.kd_pembelian IS NOT NULL AND p.kd_pembelian <> ''
+                        ORDER BY p.tgl_pembelian ASC;");
+                }
+                catch
+                {
+                    // DB sip3 tidak tersedia / tidak memiliki akses
+                    return 0;
+                }
+
+                foreach (DataRow hr in dtHeaders.Rows)
+                {
+                    string noPp = hr["kd_pembelian"]?.ToString().Trim();
+                    if (string.IsNullOrWhiteSpace(noPp)) continue;
+
+                    if (Exists(noPp))
+                    {
+                        totalSudahAda++;
+                        continue;
+                    }
+
+                    var dtDetails = DbHelper.Query(conn, null, $@"
+                        SELECT bd.kd_barang, bd.nama_barang,
+                               COALESCE(bd.jumlah, 0) AS jumlah,
+                               COALESCE(bd.jumlah_datang, 0) AS jumlah_datang,
+                               COALESCE(s.satuan, 'PCS') AS satuan_nama,
+                               COALESCE(g.quantity, 0) AS stok_kini,
+                               COALESCE(bd.keterangan, '') AS keterangan
+                        FROM `sip3`.`barang_dibeli` bd
+                        LEFT JOIN `{dbGudang}`.`satuan` s ON bd.satuan = s.kode_satuan
+                        LEFT JOIN `{dbGudang}`.`gudangengineering` g ON g.kode_barang = bd.kd_barang
+                        WHERE bd.kd_pembelian = @no
+                        ORDER BY bd.id ASC;",
+                        new MySqlParameter("@no", noPp));
+
+                    if (dtDetails.Rows.Count == 0) continue;
+
+                    DateTime tglPp = hr["tgl_pembelian"] == DBNull.Value
+                        ? DateTime.Today
+                        : Convert.ToDateTime(hr["tgl_pembelian"]).Date;
+
+                    using (var tx = conn.BeginTransaction())
+                    {
+                        try
+                        {
+                            DbHelper.Execute(conn, tx, @"
+                                INSERT INTO pur_pengajuan
+                                    (no_pengajuan, asal_gudang, tanggal_pengajuan,
+                                     diajukan_oleh, departemen_pemohon, prioritas, status, catatan)
+                                VALUES
+                                    (@no, 'ENG', @tgl, @oleh, @dept, 'NORMAL', 'DIAJUKAN', @catatan);",
+                                new MySqlParameter("@no", noPp),
+                                new MySqlParameter("@tgl", tglPp),
+                                new MySqlParameter("@oleh", hr["nama_divisi"]?.ToString() ?? "Engineering"),
+                                new MySqlParameter("@dept", hr["nama_divisi"]?.ToString() ?? "ENGINEERING"),
+                                new MySqlParameter("@catatan", string.IsNullOrWhiteSpace(hr["keterangan"]?.ToString()) ? (object)DBNull.Value : hr["keterangan"].ToString()));
+
+                            foreach (DataRow dr in dtDetails.Rows)
+                            {
+                                decimal qty = Convert.ToDecimal(dr["jumlah"]);
+                                decimal datang = Convert.ToDecimal(dr["jumlah_datang"]);
+                                string sat = dr["satuan_nama"]?.ToString() ?? "PCS";
+
+                                DbHelper.Execute(conn, tx, @"
+                                    INSERT INTO pur_pengajuan_detail
+                                        (no_pengajuan, id_barang_gudang, kode_barang, nama_barang,
+                                         qty_input, satuan_input, konversi_ke_dasar,
+                                         qty_diminta, satuan_dasar, qty_dipesan, qty_diterima,
+                                         stok_saat_ajukan, keterangan)
+                                    VALUES
+                                        (@no, NULL, @kode, @nama,
+                                         @qty, @sat, 1.0000,
+                                         @qty, @sat, @datang, @datang,
+                                         @stok, @ket);",
+                                    new MySqlParameter("@no", noPp),
+                                    new MySqlParameter("@kode", string.IsNullOrWhiteSpace(dr["kd_barang"]?.ToString()) ? "-" : dr["kd_barang"].ToString().Trim()),
+                                    new MySqlParameter("@nama", dr["nama_barang"]?.ToString() ?? "-"),
+                                    new MySqlParameter("@qty", qty),
+                                    new MySqlParameter("@sat", sat),
+                                    new MySqlParameter("@datang", datang),
+                                    new MySqlParameter("@stok", Convert.ToDecimal(dr["stok_kini"])),
+                                    new MySqlParameter("@ket", string.IsNullOrWhiteSpace(dr["keterangan"]?.ToString()) ? (object)DBNull.Value : dr["keterangan"].ToString()));
+                            }
+
+                            RecalcStatusPp(conn, tx, noPp);
+                            AuditService.Log("TARIK_PP_ENG", "ENG", noPp,
+                                $"Impor PP Engineering {noPp} ({dtDetails.Rows.Count} item)", conn, tx);
+
+                            tx.Commit();
+                            imported++;
+                        }
+                        catch
+                        {
+                            tx.Rollback();
+                            throw;
+                        }
+                    }
+                }
+            }
+
+            return imported;
+        }
+
+        public int SinkronSemuaPpLokal(out int obatBaru, out int engBaru, out int totalSudahAda)
+        {
+            obatBaru = TarikPpLokalGudangObat(out int sudahObat);
+            engBaru = TarikPpLokalEngineering(out int sudahEng);
+            totalSudahAda = sudahObat + sudahEng;
+            return obatBaru + engBaru;
+        }
+
         public static void RecalcStatusPp(MySqlConnection conn, MySqlTransaction tx, string noPengajuan)
         {
             if (string.IsNullOrWhiteSpace(noPengajuan)) return;

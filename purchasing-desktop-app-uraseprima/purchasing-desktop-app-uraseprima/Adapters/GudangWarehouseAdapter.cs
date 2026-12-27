@@ -129,6 +129,42 @@ namespace PurchasingUP.Adapters
             return dt;
         }
 
+        public DataTable AmbilDaftarBtbLokal(DateTime dari, DateTime sampai, string keyword = "")
+        {
+            var dt = new DataTable();
+            dt.Columns.Add("no_btb", typeof(string));
+            dt.Columns.Add("asal_gudang", typeof(string));
+            dt.Columns.Add("tanggal_btb", typeof(DateTime));
+            dt.Columns.Add("tgl_btb_str", typeof(string));
+            dt.Columns.Add("no_op", typeof(string));
+            dt.Columns.Add("no_pengajuan", typeof(string));
+            dt.Columns.Add("nama_supplier", typeof(string));
+            dt.Columns.Add("no_surat_jalan", typeof(string));
+            dt.Columns.Add("diterima_oleh", typeof(string));
+            dt.Columns.Add("jml_item", typeof(int));
+            dt.Columns.Add("status_sync", typeof(string));
+            dt.Columns.Add("exported_str", typeof(string));
+            dt.Columns.Add("sumber", typeof(string));
+            dt.Columns.Add("keterangan", typeof(string));
+            return dt;
+        }
+
+        public DataTable AmbilDetailBtbLokal(string noBtb)
+        {
+            var dt = new DataTable();
+            dt.Columns.Add("kode_barang", typeof(string));
+            dt.Columns.Add("nama_barang", typeof(string));
+            dt.Columns.Add("qty_input", typeof(decimal));
+            dt.Columns.Add("satuan_input", typeof(string));
+            dt.Columns.Add("qty_masuk_dasar", typeof(decimal));
+            dt.Columns.Add("satuan_dasar", typeof(string));
+            dt.Columns.Add("kode_rak_tujuan", typeof(string));
+            dt.Columns.Add("harga_satuan", typeof(decimal));
+            dt.Columns.Add("no_batch_atau_sn", typeof(string));
+            dt.Columns.Add("keterangan", typeof(string));
+            return dt;
+        }
+
         public void TerapkanBarangMasuk(MySqlConnection conn, MySqlTransaction tx, BtbSyncHeaderDto btb)
         {
             if (btb == null || btb.Items == null || btb.Items.Count == 0)

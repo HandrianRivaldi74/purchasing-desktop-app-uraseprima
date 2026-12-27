@@ -10,6 +10,8 @@ namespace PurchasingUP.Repositories
     {
         public int TotalPpMenunggu { get; set; }
         public int TotalOpAktif { get; set; }
+        public int TotalBtbBulanIni { get; set; }
+        public int TotalBtbBelumExport { get; set; }
         public int TotalSupplierAktif { get; set; }
         public int TotalSupplierMapping { get; set; }
         public int TotalGudangAktif { get; set; }
@@ -99,6 +101,8 @@ namespace PurchasingUP.Repositories
                 SELECT
                     (SELECT COUNT(*) FROM pur_pengajuan WHERE status IN ('DIAJUKAN', 'DIREVIEW')) AS pp_wait,
                     (SELECT COUNT(*) FROM pur_op WHERE status IN ('DIPESAN', 'PARSIAL')) AS op_aktif,
+                    (SELECT COUNT(*) FROM pur_btb WHERE YEAR(tanggal_btb) = YEAR(CURDATE()) AND MONTH(tanggal_btb) = MONTH(CURDATE())) AS btb_bulan,
+                    (SELECT COUNT(*) FROM pur_btb WHERE exported_accurate_at IS NULL) AS btb_belum_exp,
                     (SELECT COUNT(*) FROM pur_supplier WHERE aktif = 1) AS supp_aktif,
                     (SELECT COUNT(DISTINCT id_supplier) FROM pur_supplier_accurate_map) AS supp_map,
                     (SELECT COUNT(*) FROM pur_gudang_config WHERE aktif = 1) AS gudang_aktif,
@@ -112,6 +116,8 @@ namespace PurchasingUP.Repositories
                 var r = dt.Rows[0];
                 stats.TotalPpMenunggu = Convert.ToInt32(r["pp_wait"]);
                 stats.TotalOpAktif = Convert.ToInt32(r["op_aktif"]);
+                stats.TotalBtbBulanIni = Convert.ToInt32(r["btb_bulan"]);
+                stats.TotalBtbBelumExport = Convert.ToInt32(r["btb_belum_exp"]);
                 stats.TotalSupplierAktif = Convert.ToInt32(r["supp_aktif"]);
                 stats.TotalSupplierMapping = Convert.ToInt32(r["supp_map"]);
                 stats.TotalGudangAktif = Convert.ToInt32(r["gudang_aktif"]);

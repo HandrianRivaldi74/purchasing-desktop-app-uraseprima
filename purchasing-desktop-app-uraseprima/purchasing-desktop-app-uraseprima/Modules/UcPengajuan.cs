@@ -110,8 +110,8 @@ namespace PurchasingUP.Modules
             btnBuatOp.Visible = UserSession.CanCreateOp;
             btnBuatOp.Click += BtnProsesOp_Click;
 
-            var btnTarikObat = MakeBtn("Tarik PP Obat", UiTheme.Info, 110);
-            btnTarikObat.Click += BtnTarikPpObat_Click;
+            var btnTarikObat = MakeBtn("Sinkron PP", UiTheme.Info, 98);
+            btnTarikObat.Click += BtnSinkronPp_Click;
 
             var btnCetak = MakeBtn("Cetak", UiTheme.Slate, 72);
             btnCetak.Click += BtnCetak_Click;
@@ -321,24 +321,24 @@ namespace PurchasingUP.Modules
             }
         }
 
-        private void BtnTarikPpObat_Click(object sender, EventArgs e)
+        private void BtnSinkronPp_Click(object sender, EventArgs e)
         {
             Cursor = Cursors.WaitCursor;
             try
             {
-                int imported = _repo.TarikPpLokalGudangObat(out int sudahAda);
+                int totalBaru = _repo.SinkronSemuaPpLokal(out int obatBaru, out int engBaru, out int sudahAda);
                 LoadList();
                 MessageBox.Show(
-                    imported > 0
-                        ? $"Berhasil menarik {imported} pengajuan baru dari Gudang Obat." + (sudahAda > 0 ? $" ({sudahAda} sudah ada sebelumnya)" : "")
-                        : $"Tidak ada pengajuan baru dari Gudang Obat. ({sudahAda} sudah tersinkron)",
-                    "Sinkron PP Gudang Obat",
+                    totalBaru > 0
+                        ? $"Sinkron PP selesai: +{obatBaru} Gudang Obat, +{engBaru} Engineering." + (sudahAda > 0 ? $" ({sudahAda} sudah ada)" : "")
+                        : $"Semua PP dari Gudang Obat & Engineering sudah tersinkron ({sudahAda} data).",
+                    "Sinkron PP",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Gagal menarik PP Gudang Obat:\n" + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Gagal menyinkronkan PP:\n" + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {

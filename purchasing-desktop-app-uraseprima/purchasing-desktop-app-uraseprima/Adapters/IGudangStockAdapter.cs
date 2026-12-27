@@ -83,6 +83,16 @@ namespace PurchasingUP.Adapters
         DataTable AmbilPengajuanPendingLokal();
 
         /// <summary>
+        /// Mengambil daftar BTB yang tersimpan di database lokal gudang (termasuk yang diinput dari aplikasi gudang).
+        /// </summary>
+        DataTable AmbilDaftarBtbLokal(DateTime dari, DateTime sampai, string keyword = "");
+
+        /// <summary>
+        /// Mengambil rincian item BTB dari database lokal gudang berdasarkan no_btb.
+        /// </summary>
+        DataTable AmbilDetailBtbLokal(string noBtb);
+
+        /// <summary>
         /// Menerapkan barang masuk (BTB) secara atomik di dalam transaksi MariaDB lintas database.
         /// </summary>
         void TerapkanBarangMasuk(MySqlConnection conn, MySqlTransaction tx, BtbSyncHeaderDto btb);

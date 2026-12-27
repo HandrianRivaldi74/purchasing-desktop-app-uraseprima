@@ -59,8 +59,8 @@ namespace PurchasingUP.Modules
 
             tlpKpi.Controls.Add(CreateKpiCard("PP MENUNGGU OP", UiTheme.Warning, out _lblKpiSupplier, out _lblKpiSupplierSub, new Padding(0, 0, 10, 0)), 0, 0);
             tlpKpi.Controls.Add(CreateKpiCard("OP BERJALAN", UiTheme.Info, out _lblKpiGudang, out _lblKpiGudangSub, new Padding(4, 0, 10, 0)), 1, 0);
-            tlpKpi.Controls.Add(CreateKpiCard("SUPPLIER AKTIF", UiTheme.Emerald, out _lblKpiUser, out _, new Padding(4, 0, 10, 0), "Master terpusat"), 2, 0);
-            tlpKpi.Controls.Add(CreateKpiCard("AKTIVITAS HARI INI", UiTheme.NavyDark, out _lblKpiAudit, out _, new Padding(4, 0, 0, 0), "Tercatat"), 3, 0);
+            tlpKpi.Controls.Add(CreateKpiCard("BTB BULAN INI", UiTheme.Emerald, out _lblKpiUser, out _, new Padding(4, 0, 10, 0), "Penerimaan tercatat"), 2, 0);
+            tlpKpi.Controls.Add(CreateKpiCard("BELUM EXPORT", UiTheme.NavyDark, out _lblKpiAudit, out _, new Padding(4, 0, 0, 0), "Siap ke ACCURATE"), 3, 0);
 
             tlpRoot.Controls.Add(tlpKpi, 0, 0);
 
@@ -135,6 +135,20 @@ namespace PurchasingUP.Modules
             };
             btnGoOp.Click += (s, e) => _navigate?.Invoke("OP");
             pnlQuickActions.Controls.Add(btnGoOp);
+
+            var btnGoBtb = new Guna2Button
+            {
+                Text = "Terima Barang",
+                Size = new Size(124, 34),
+                Location = new Point(266, 10),
+                BorderRadius = 6,
+                FillColor = UiTheme.Info,
+                ForeColor = Color.White,
+                Font = UiTheme.FontSmallBold,
+                Cursor = Cursors.Hand
+            };
+            btnGoBtb.Click += (s, e) => _navigate?.Invoke("BTB");
+            pnlQuickActions.Controls.Add(btnGoBtb);
 
             _dgvGudang = new DataGridView { Dock = DockStyle.Fill };
             UiTheme.StyleDataGridView(_dgvGudang);
@@ -256,8 +270,8 @@ namespace PurchasingUP.Modules
                 _lblKpiSupplierSub.Text = "Pengajuan siap diproses";
                 _lblKpiGudang.Text = stats.TotalOpAktif.ToString("N0");
                 _lblKpiGudangSub.Text = "Menunggu kedatangan";
-                _lblKpiUser.Text = stats.TotalSupplierAktif.ToString("N0");
-                _lblKpiAudit.Text = stats.TotalAuditHariIni.ToString("N0");
+                _lblKpiUser.Text = stats.TotalBtbBulanIni.ToString("N0");
+                _lblKpiAudit.Text = stats.TotalBtbBelumExport.ToString("N0");
 
                 _dgvGudang.DataSource = _gudangRepo.GetAllDataTable();
                 FormatGudangGrid();
