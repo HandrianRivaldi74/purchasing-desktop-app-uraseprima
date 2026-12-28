@@ -387,9 +387,88 @@ namespace PurchasingUP.Core
             };
         }
 
-        public static Guna2Button CreatePrimaryButton(string text, int width, int height = 36)
+        public static Guna2TextBox CreateSearchBox(int x, int y, int width, string placeholder, Action<string> onSearch, int debounceMs = 260, bool smallFont = true)
         {
-            return new Guna2Button
+            var tb = new Guna2TextBox
+            {
+                AutoScaleMode = AutoScaleMode.None,
+                Font = smallFont ? FontSmall : FontBody,
+                ForeColor = TextPrimary,
+                PlaceholderForeColor = PlaceholderColor,
+                FillColor = Color.White,
+                Location = new Point(x, y),
+                Size = new Size(width, 34),
+                BorderRadius = 6,
+                BorderThickness = 1,
+                BorderColor = InputBorder,
+                HoverState = { BorderColor = ColorTranslator.FromHtml("#94A3B8") },
+                FocusedState = { BorderColor = NavyDark },
+                PlaceholderText = placeholder,
+                IconLeft = UiIcons.Get(UiIcon.Search, PlaceholderColor, 15),
+                IconLeftSize = new Size(15, 15),
+                IconLeftOffset = new Point(4, 0),
+                IconRightSize = new Size(14, 14),
+                IconRightOffset = new Point(4, 0),
+                IconRightCursor = Cursors.Hand
+            };
+
+            var timer = new Timer { Interval = Math.Max(80, debounceMs) };
+            bool suppressTextChanged = false;
+
+            timer.Tick += (s, e) =>
+            {
+                timer.Stop();
+                onSearch?.Invoke(tb.Text.Trim());
+            };
+
+            tb.TextChanged += (s, e) =>
+            {
+                bool hasText = !string.IsNullOrEmpty(tb.Text);
+                tb.IconRight = hasText ? UiIcons.Get(UiIcon.Clear, TextMuted, 14) : null;
+                if (suppressTextChanged) return;
+                timer.Stop();
+                timer.Start();
+            };
+
+            tb.IconRightClick += (s, e) =>
+            {
+                if (string.IsNullOrEmpty(tb.Text)) return;
+                timer.Stop();
+                suppressTextChanged = true;
+                tb.Text = string.Empty;
+                suppressTextChanged = false;
+                tb.IconRight = null;
+                onSearch?.Invoke(string.Empty);
+                tb.Focus();
+            };
+
+            tb.KeyDown += (s, e) =>
+            {
+                if (e.KeyCode == Keys.Enter)
+                {
+                    e.SuppressKeyPress = true;
+                    timer.Stop();
+                    onSearch?.Invoke(tb.Text.Trim());
+                }
+                else if (e.KeyCode == Keys.Escape && !string.IsNullOrEmpty(tb.Text))
+                {
+                    e.SuppressKeyPress = true;
+                    timer.Stop();
+                    suppressTextChanged = true;
+                    tb.Text = string.Empty;
+                    suppressTextChanged = false;
+                    tb.IconRight = null;
+                    onSearch?.Invoke(string.Empty);
+                }
+            };
+
+            tb.Disposed += (s, e) => timer.Dispose();
+            return tb;
+        }
+
+        public static Guna2Button CreatePrimaryButton(string text, int width, int height = 36, UiIcon? icon = null)
+        {
+            var btn = new Guna2Button
             {
                 Text = text,
                 Size = new Size(width, height),
@@ -400,11 +479,13 @@ namespace PurchasingUP.Core
                 Font = FontSmallBold,
                 Cursor = Cursors.Hand
             };
+            ApplyButtonIcon(btn, icon, Color.White);
+            return btn;
         }
 
-        public static Guna2Button CreateSecondaryButton(string text, int width, int height = 36)
+        public static Guna2Button CreateSecondaryButton(string text, int width, int height = 36, UiIcon? icon = null)
         {
-            return new Guna2Button
+            var btn = new Guna2Button
             {
                 Text = text,
                 Size = new Size(width, height),
@@ -415,11 +496,13 @@ namespace PurchasingUP.Core
                 Font = FontSmallBold,
                 Cursor = Cursors.Hand
             };
+            ApplyButtonIcon(btn, icon, Color.White);
+            return btn;
         }
 
-        public static Guna2Button CreateGhostButton(string text, int width, int height = 36)
+        public static Guna2Button CreateGhostButton(string text, int width, int height = 36, UiIcon? icon = null)
         {
-            return new Guna2Button
+            var btn = new Guna2Button
             {
                 Text = text,
                 Size = new Size(width, height),
@@ -432,11 +515,13 @@ namespace PurchasingUP.Core
                 Font = FontSmallBold,
                 Cursor = Cursors.Hand
             };
+            ApplyButtonIcon(btn, icon, TextSecondary);
+            return btn;
         }
 
-        public static Guna2Button CreateDangerSoftButton(string text, int width, int height = 30)
+        public static Guna2Button CreateDangerSoftButton(string text, int width, int height = 30, UiIcon? icon = null)
         {
-            return new Guna2Button
+            var btn = new Guna2Button
             {
                 Text = text,
                 Size = new Size(width, height),
@@ -450,6 +535,17 @@ namespace PurchasingUP.Core
                 Font = FontSmallBold,
                 Cursor = Cursors.Hand
             };
+            ApplyButtonIcon(btn, icon, Danger);
+            return btn;
+        }
+
+        private static void ApplyButtonIcon(Guna2Button btn, UiIcon? icon, Color color)
+        {
+            if (!icon.HasValue) return;
+            btn.Image = UiIcons.Get(icon.Value, color, 15);
+            btn.ImageSize = new Size(15, 15);
+            btn.ImageOffset = new Point(-2, 0);
+            btn.TextOffset = new Point(2, 0);
         }
 
         public static void AttachEmptyState(DataGridView dgv, Func<string> messageProvider)

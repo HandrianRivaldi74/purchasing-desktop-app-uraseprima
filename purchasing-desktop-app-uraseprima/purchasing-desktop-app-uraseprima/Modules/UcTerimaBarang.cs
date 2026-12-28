@@ -61,30 +61,28 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
-            _dtpDari = UiTheme.CreateDatePicker(0, 2, 114, DateTime.Today.AddMonths(-6), smallFont: true);
+            _dtpDari = UiTheme.CreateDatePicker(0, 2, 108, DateTime.Today.AddMonths(-6), smallFont: true);
             _dtpDari.ValueChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_dtpDari);
 
-            _dtpSampai = UiTheme.CreateDatePicker(120, 2, 114, DateTime.Today, smallFont: true);
+            _dtpSampai = UiTheme.CreateDatePicker(114, 2, 108, DateTime.Today, smallFont: true);
             _dtpSampai.ValueChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_dtpSampai);
 
-            _cmbGudang = UiTheme.CreateComboBox(240, 2, 96, editable: false, smallFont: true);
+            _cmbGudang = UiTheme.CreateComboBox(228, 2, 86, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _cmbSumber = UiTheme.CreateComboBox(342, 2, 130, editable: false, smallFont: true);
+            _cmbSumber = UiTheme.CreateComboBox(320, 2, 108, editable: false, smallFont: true);
             _cmbSumber.Items.AddRange(new object[] { "SEMUA", "PURCHASING", "APLIKASI GUDANG" });
             _cmbSumber.SelectedIndex = 0;
             _cmbSumber.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbSumber);
 
-            _txtCari = UiTheme.CreateTextBox(478, 2, 158, "Cari BTB, OP, Supplier...");
-            _txtCari.Font = UiTheme.FontSmall;
-            _txtCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadList(); } };
+            _txtCari = UiTheme.CreateSearchBox(434, 2, 130, "Cari BTB, OP...", _ => LoadList());
             pnlTool.Controls.Add(_txtCari);
 
-            // Tombol aksi kanan
+            // Tombol aksi kanan — hierarki elegan
             var flwActions = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
@@ -94,17 +92,21 @@ namespace PurchasingUP.Modules
                 BackColor = Color.Transparent
             };
 
-            var btnTerima = MakeBtn("+ Terima", UiTheme.Emerald, 94);
+            var btnTerima = UiTheme.CreatePrimaryButton("Terima Barang", 126, 34, UiIcon.Plus);
+            btnTerima.Margin = new Padding(6, 0, 0, 0);
             btnTerima.Visible = UserSession.CanInputBtb;
             btnTerima.Click += BtnTerima_Click;
 
-            var btnCetak = MakeBtn("Cetak BTB", UiTheme.NavyDark, 88);
+            var btnCetak = UiTheme.CreateGhostButton("Cetak BTB", 100, 34, UiIcon.Print);
+            btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetakBtb_Click;
 
-            var btnBarcode = MakeBtn("Stiker", UiTheme.Info, 68);
+            var btnBarcode = UiTheme.CreateGhostButton("Stiker", 80, 34, UiIcon.Barcode);
+            btnBarcode.Margin = new Padding(6, 0, 0, 0);
             btnBarcode.Click += BtnCetakStiker_Click;
 
-            _btnHapus = MakeBtn("Hapus", UiTheme.Danger, 68);
+            _btnHapus = UiTheme.CreateDangerSoftButton("Hapus", 80, 34, UiIcon.Trash);
+            _btnHapus.Margin = new Padding(6, 0, 0, 0);
             _btnHapus.Visible = UserSession.CanInputBtb;
             _btnHapus.Click += BtnHapus_Click;
 

@@ -51,6 +51,8 @@ namespace PurchasingUP.Services
         public static string CetakFormPp(PengajuanHeaderModel pp, bool openAfterGenerate = true)
         {
             if (pp == null) throw new ArgumentNullException(nameof(pp));
+            if (openAfterGenerate && RdlcPrintService.CetakFormPp(pp))
+                return null;
             EnsureLicense();
 
             string outPath = GetOutputPath("PP", pp.NoPengajuan);
@@ -349,6 +351,8 @@ namespace PurchasingUP.Services
         public static string CetakBuktiTerimaBarang(BtbHeaderModel btb, bool openAfterGenerate = true)
         {
             if (btb == null) throw new ArgumentNullException(nameof(btb));
+            if (openAfterGenerate && RdlcPrintService.CetakBtb(btb))
+                return null;
             EnsureLicense();
 
             string outPath = GetOutputPath("BTB", btb.NoBtb);
@@ -699,6 +703,8 @@ namespace PurchasingUP.Services
         public static string CetakBuktiKeluarBarang(BkbHeaderModel bkb, bool openAfterGenerate = true)
         {
             if (bkb == null) throw new ArgumentNullException(nameof(bkb));
+            if (openAfterGenerate && RdlcPrintService.CetakBkb(bkb))
+                return null;
             EnsureLicense();
 
             string outPath = GetOutputPath("BKB", bkb.NoBkb);

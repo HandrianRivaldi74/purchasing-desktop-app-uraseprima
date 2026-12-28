@@ -202,31 +202,12 @@ namespace PurchasingUP.Modules
                 BackColor = Color.Transparent
             };
 
-            var btnExport = new Guna2Button
-            {
-                Text = "Export XML ACCURATE",
-                Size = new Size(162, 34),
-                BorderRadius = 6,
-                FillColor = UiTheme.Emerald,
-                HoverState = { FillColor = UiTheme.EmeraldHover },
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Margin = new Padding(6, 4, 0, 0),
-                Cursor = Cursors.Hand
-            };
+            var btnExport = UiTheme.CreatePrimaryButton("Export XML ACCURATE", 178, 34, UiIcon.Xml);
+            btnExport.Margin = new Padding(6, 4, 0, 0);
             btnExport.Click += BtnExportXml_Click;
 
-            var btnToggleAll = new Guna2Button
-            {
-                Text = "Pilih Semua",
-                Size = new Size(96, 34),
-                BorderRadius = 6,
-                FillColor = UiTheme.Slate,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Margin = new Padding(6, 4, 0, 0),
-                Cursor = Cursors.Hand
-            };
+            var btnToggleAll = UiTheme.CreateGhostButton("Pilih Semua", 104, 34);
+            btnToggleAll.Margin = new Padding(6, 4, 0, 0);
             btnToggleAll.Click += (s, e) => ToggleSelectAllXml();
 
             flwBtn.Controls.Add(btnExport);
@@ -499,9 +480,7 @@ namespace PurchasingUP.Modules
             _dtpLapSampai.ValueChanged += (s, e) => LoadLaporanPreview();
             pnlTop.Controls.Add(_dtpLapSampai);
 
-            _txtLapCari = UiTheme.CreateTextBox(468, 2, 165, "Filter supplier / bagian / barang...");
-            _txtLapCari.Font = UiTheme.FontSmall;
-            _txtLapCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadLaporanPreview(); } };
+            _txtLapCari = UiTheme.CreateSearchBox(468, 2, 185, "Cari supplier, bagian, barang...", _ => LoadLaporanPreview());
             pnlTop.Controls.Add(_txtLapCari);
 
             var flwLap = new FlowLayoutPanel
@@ -513,30 +492,12 @@ namespace PurchasingUP.Modules
                 BackColor = Color.Transparent
             };
 
-            var btnExcel = new Guna2Button
-            {
-                Text = "Export Excel",
-                Size = new Size(108, 34),
-                BorderRadius = 6,
-                FillColor = UiTheme.Emerald,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Margin = new Padding(6, 0, 0, 0),
-                Cursor = Cursors.Hand
-            };
+            var btnExcel = UiTheme.CreatePrimaryButton("Export Excel", 118, 34, UiIcon.Excel);
+            btnExcel.Margin = new Padding(6, 0, 0, 0);
             btnExcel.Click += BtnExportExcel_Click;
 
-            var btnPdf = new Guna2Button
-            {
-                Text = "Export PDF",
-                Size = new Size(98, 34),
-                BorderRadius = 6,
-                FillColor = UiTheme.NavyDark,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Margin = new Padding(6, 0, 0, 0),
-                Cursor = Cursors.Hand
-            };
+            var btnPdf = UiTheme.CreateGhostButton("Export PDF", 108, 34, UiIcon.Pdf);
+            btnPdf.Margin = new Padding(6, 0, 0, 0);
             btnPdf.Click += BtnExportPdf_Click;
 
             flwLap.Controls.Add(btnExcel);
@@ -728,31 +689,12 @@ namespace PurchasingUP.Modules
             _cmbReturGudang.SelectedIndexChanged += (s, e) => LoadReturList();
             pnlTop.Controls.Add(_cmbReturGudang);
 
-            _txtReturCari = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontSmall,
-                Location = new Point(118, 2),
-                Size = new Size(220, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "Cari No. Retur, BTB, Supplier..."
-            };
-            _txtReturCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadReturList(); } };
+            _txtReturCari = UiTheme.CreateSearchBox(118, 2, 235, "Cari No. Retur, BTB, Supplier...", _ => LoadReturList());
             pnlTop.Controls.Add(_txtReturCari);
 
             var flw = new FlowLayoutPanel { Dock = DockStyle.Right, AutoSize = true, FlowDirection = FlowDirection.RightToLeft, WrapContents = false };
-            var btnBaru = new Guna2Button
-            {
-                Text = "+ Buat Retur",
-                Size = new Size(106, 34),
-                BorderRadius = 6,
-                FillColor = UiTheme.Danger,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Margin = new Padding(6, 0, 0, 0),
-                Cursor = Cursors.Hand
-            };
+            var btnBaru = UiTheme.CreatePrimaryButton("Buat Retur", 112, 34, UiIcon.Plus);
+            btnBaru.Margin = new Padding(6, 0, 0, 0);
             btnBaru.Visible = UserSession.CanInputBtb;
             btnBaru.Click += (s, e) =>
             {
@@ -760,17 +702,8 @@ namespace PurchasingUP.Modules
                     if (dlg.ShowDialog(this) == DialogResult.OK) LoadReturList();
             };
 
-            var btnCetak = new Guna2Button
-            {
-                Text = "Cetak Retur",
-                Size = new Size(98, 34),
-                BorderRadius = 6,
-                FillColor = UiTheme.NavyDark,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Margin = new Padding(6, 0, 0, 0),
-                Cursor = Cursors.Hand
-            };
+            var btnCetak = UiTheme.CreateGhostButton("Cetak Retur", 110, 34, UiIcon.Print);
+            btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += (s, e) =>
             {
                 if (string.IsNullOrWhiteSpace(_selectedNoRetur)) return;

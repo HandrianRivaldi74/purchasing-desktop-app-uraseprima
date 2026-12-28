@@ -53,43 +53,17 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
-            _cmbGudang = new Guna2ComboBox
-            {
-                Location = new Point(0, 2),
-                Size = new Size(110, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontSmall
-            };
+            _cmbGudang = UiTheme.CreateComboBox(0, 2, 108, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _cmbStatus = new Guna2ComboBox
-            {
-                Location = new Point(118, 2),
-                Size = new Size(118, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontSmall
-            };
+            _cmbStatus = UiTheme.CreateComboBox(114, 2, 114, editable: false, smallFont: true);
             _cmbStatus.Items.AddRange(new object[] { "AKTIF", "SEMUA", "DIPESAN", "PARSIAL", "SELESAI", "DIBATALKAN" });
             _cmbStatus.SelectedIndex = 0;
             _cmbStatus.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbStatus);
 
-            _txtCari = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontSmall,
-                Location = new Point(244, 2),
-                Size = new Size(225, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "Cari No. OP, Antrian, Supplier..."
-            };
-            _txtCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadList(); } };
+            _txtCari = UiTheme.CreateSearchBox(234, 2, 240, "Cari No. OP, Antrian, Supplier...", _ => LoadList());
             pnlTool.Controls.Add(_txtCari);
 
             var flwActions = new FlowLayoutPanel
@@ -101,24 +75,28 @@ namespace PurchasingUP.Modules
                 BackColor = Color.Transparent
             };
 
-            var btnBuatOp = MakeBtn("+ Buat OP", UiTheme.Emerald, 96);
+            var btnBuatOp = UiTheme.CreatePrimaryButton("Buat OP", 104, 34, UiIcon.Plus);
+            btnBuatOp.Margin = new Padding(6, 0, 0, 0);
             btnBuatOp.Visible = UserSession.CanCreateOp;
             btnBuatOp.Click += BtnBuatOp_Click;
 
-            var btnCetak = MakeBtn("Cetak OP", UiTheme.NavyDark, 88);
+            var btnCetak = UiTheme.CreateGhostButton("Cetak OP", 104, 34, UiIcon.Print);
+            btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetak_Click;
 
-            var btnBatal = MakeBtn("Batal", UiTheme.Danger, 68);
+            var btnRefresh = UiTheme.CreateGhostButton("Muat Ulang", 112, 34, UiIcon.Refresh);
+            btnRefresh.Margin = new Padding(6, 0, 0, 0);
+            btnRefresh.Click += (s, e) => LoadList();
+
+            var btnBatal = UiTheme.CreateDangerSoftButton("Batalkan", 98, 34, UiIcon.Cancel);
+            btnBatal.Margin = new Padding(6, 0, 0, 0);
             btnBatal.Visible = UserSession.CanCreateOp;
             btnBatal.Click += BtnBatal_Click;
 
-            var btnRefresh = MakeBtn("Muat Ulang", UiTheme.Slate, 92);
-            btnRefresh.Click += (s, e) => LoadList();
-
             flwActions.Controls.Add(btnBuatOp);
             flwActions.Controls.Add(btnCetak);
-            flwActions.Controls.Add(btnBatal);
             flwActions.Controls.Add(btnRefresh);
+            flwActions.Controls.Add(btnBatal);
             pnlTool.Controls.Add(flwActions);
 
             _lblFooter = new Label

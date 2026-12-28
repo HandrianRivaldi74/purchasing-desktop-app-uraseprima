@@ -102,8 +102,13 @@ namespace PurchasingUP.Forms
                 Size = new Size(190, 32),
                 BorderRadius = 6,
                 FillColor = UiTheme.Slate,
+                HoverState = { FillColor = UiTheme.NavyHover },
                 ForeColor = Color.White,
                 Font = UiTheme.FontSmallBold,
+                Image = UiIcons.Get(UiIcon.Database, Color.White, 15),
+                ImageSize = new Size(15, 15),
+                ImageOffset = new Point(-2, 0),
+                TextOffset = new Point(2, 0),
                 Cursor = Cursors.Hand
             };
             btnDb.Click += (s, e) => OpenDbConfig();
@@ -118,6 +123,10 @@ namespace PurchasingUP.Forms
                 HoverState = { FillColor = UiTheme.Danger },
                 ForeColor = Color.White,
                 Font = UiTheme.FontSmallBold,
+                Image = UiIcons.Get(UiIcon.Logout, Color.White, 15),
+                ImageSize = new Size(15, 15),
+                ImageOffset = new Point(-2, 0),
+                TextOffset = new Point(2, 0),
                 Cursor = Cursors.Hand
             };
             btnLogout.Click += BtnLogout_Click;
@@ -136,23 +145,23 @@ namespace PurchasingUP.Forms
             pnlNavList.BringToFront();
 
             int y = 14;
-            _btnNavDashboard = AddNavButton(pnlNavList, "Dashboard", "DASHBOARD", ref y);
+            _btnNavDashboard = AddNavButton(pnlNavList, "Dashboard", "DASHBOARD", UiIcon.Dashboard, ref y);
 
             y += 10;
             y = AddSectionLabel(pnlNavList, "TRANSAKSI", y);
-            AddNavButton(pnlNavList, "Pengajuan (PP)", "PP", ref y);
-            AddNavButton(pnlNavList, "Order Pembelian", "OP", ref y);
-            AddNavButton(pnlNavList, "Terima Barang", "BTB", ref y);
-            AddNavButton(pnlNavList, "Keluar Barang", "BKB", ref y);
-            AddNavButton(pnlNavList, "Export & Laporan", "EXPORT", ref y);
+            AddNavButton(pnlNavList, "Pengajuan (PP)", "PP", UiIcon.Pengajuan, ref y);
+            AddNavButton(pnlNavList, "Order Pembelian", "OP", UiIcon.Order, ref y);
+            AddNavButton(pnlNavList, "Terima Barang", "BTB", UiIcon.TerimaBarang, ref y);
+            AddNavButton(pnlNavList, "Keluar Barang", "BKB", UiIcon.KeluarBarang, ref y);
+            AddNavButton(pnlNavList, "Export & Laporan", "EXPORT", UiIcon.ExportLaporan, ref y);
 
             y += 10;
             y = AddSectionLabel(pnlNavList, "DATA & SISTEM", y);
-            AddNavButton(pnlNavList, "Barang", "BARANG", ref y);
-            _btnNavSupplier = AddNavButton(pnlNavList, "Supplier", "SUPPLIER", ref y);
-            _btnNavGudang = AddNavButton(pnlNavList, "Gudang", "GUDANG", ref y);
-            _btnNavUser = AddNavButton(pnlNavList, "Pengguna", "USER", ref y);
-            _btnNavAudit = AddNavButton(pnlNavList, "Riwayat", "AUDIT", ref y);
+            AddNavButton(pnlNavList, "Barang", "BARANG", UiIcon.Barang, ref y);
+            _btnNavSupplier = AddNavButton(pnlNavList, "Supplier", "SUPPLIER", UiIcon.Supplier, ref y);
+            _btnNavGudang = AddNavButton(pnlNavList, "Gudang", "GUDANG", UiIcon.Gudang, ref y);
+            _btnNavUser = AddNavButton(pnlNavList, "Pengguna", "USER", UiIcon.Pengguna, ref y);
+            _btnNavAudit = AddNavButton(pnlNavList, "Riwayat", "AUDIT", UiIcon.Riwayat, ref y);
 
             // 2. Area Konten Kanan
             var pnlMainRight = new Panel
@@ -252,12 +261,12 @@ namespace PurchasingUP.Forms
             return y + 22;
         }
 
-        private Guna2Button AddNavButton(Control parent, string text, string moduleKey, ref int y)
+        private Guna2Button AddNavButton(Control parent, string text, string moduleKey, UiIcon icon, ref int y)
         {
             var btn = new Guna2Button
             {
-                Text = "  " + text.Replace("&", "&&"),
-                Tag = moduleKey,
+                Text = text.Replace("&", "&&"),
+                Tag = Tuple.Create(moduleKey, icon),
                 Location = new Point(10, y),
                 Size = new Size(198, 36),
                 BorderRadius = 6,
@@ -266,6 +275,11 @@ namespace PurchasingUP.Forms
                 ForeColor = ColorTranslator.FromHtml("#E2E8F0"),
                 Font = UiTheme.FontBody,
                 TextAlign = HorizontalAlignment.Left,
+                ImageAlign = HorizontalAlignment.Left,
+                Image = UiIcons.Get(icon, ColorTranslator.FromHtml("#94A3B8"), 16),
+                ImageSize = new Size(16, 16),
+                ImageOffset = new Point(4, 0),
+                TextOffset = new Point(8, 0),
                 Cursor = Cursors.Hand
             };
             btn.Click += (s, e) => LoadModule(moduleKey);
@@ -286,10 +300,16 @@ namespace PurchasingUP.Forms
         {
             foreach (var btn in _navButtons)
             {
-                bool active = string.Equals(btn.Tag?.ToString(), moduleKey, StringComparison.OrdinalIgnoreCase);
+                var meta = btn.Tag as Tuple<string, UiIcon>;
+                string btnKey = meta != null ? meta.Item1 : btn.Tag?.ToString();
+                bool active = string.Equals(btnKey, moduleKey, StringComparison.OrdinalIgnoreCase);
                 btn.FillColor = active ? UiTheme.Emerald : Color.Transparent;
                 btn.ForeColor = active ? Color.White : ColorTranslator.FromHtml("#E2E8F0");
                 btn.Font = active ? UiTheme.FontBodyBold : UiTheme.FontBody;
+                if (meta != null)
+                {
+                    btn.Image = UiIcons.Get(meta.Item2, active ? Color.White : ColorTranslator.FromHtml("#94A3B8"), 16);
+                }
             }
 
             while (_pnlContentHost.Controls.Count > 0)

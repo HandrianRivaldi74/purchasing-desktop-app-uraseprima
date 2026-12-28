@@ -73,30 +73,11 @@ namespace PurchasingUP.Modules
             pnlFilter.Controls.Add(_cmbGudang);
 
             pnlFilter.Controls.Add(MakeLabel("Cari", 566, 2));
-            _txtKeyword = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontSmall,
-                Location = new Point(566, 20),
-                Size = new Size(210, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "User, dokumen, keterangan..."
-            };
-            _txtKeyword.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) LoadLogs(); };
+            _txtKeyword = UiTheme.CreateSearchBox(566, 20, 240, "User, dokumen, keterangan...", _ => LoadLogs());
             pnlFilter.Controls.Add(_txtKeyword);
 
-            var btnTampil = new Guna2Button
-            {
-                Text = "Cari",
-                Location = new Point(786, 20),
-                Size = new Size(88, 34),
-                BorderRadius = 6,
-                FillColor = UiTheme.Emerald,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Cursor = Cursors.Hand
-            };
+            var btnTampil = UiTheme.CreateGhostButton("Muat Ulang", 108, 34, UiIcon.Refresh);
+            btnTampil.Location = new Point(814, 20);
             btnTampil.Click += (s, e) => LoadLogs();
             pnlFilter.Controls.Add(btnTampil);
 

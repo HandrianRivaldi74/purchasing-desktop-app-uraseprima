@@ -74,12 +74,10 @@ namespace PurchasingUP.Modules
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _txtCari = UiTheme.CreateTextBox(346, 2, 200, "Cari BKB, Bagian, Penerima, Barang...");
-            _txtCari.Font = UiTheme.FontSmall;
-            _txtCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadList(); } };
+            _txtCari = UiTheme.CreateSearchBox(346, 2, 200, "Cari BKB, Bagian, Penerima...", _ => LoadList());
             pnlTool.Controls.Add(_txtCari);
 
-            // Tombol aksi kanan
+            // Tombol aksi kanan — hierarki elegan
             var flwActions = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
@@ -89,16 +87,20 @@ namespace PurchasingUP.Modules
                 BackColor = Color.Transparent
             };
 
-            var btnCetak = MakeBtn("Cetak BKB", UiTheme.NavyDark, 92);
+            var btnCetak = UiTheme.CreateSecondaryButton("Cetak BKB", 108, 34, UiIcon.Print);
+            btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetakBkb_Click;
 
-            var btnExcel = MakeBtn("Rekap Excel", UiTheme.Emerald, 102);
+            var btnExcel = UiTheme.CreateGhostButton("Rekap Excel", 114, 34, UiIcon.Excel);
+            btnExcel.Margin = new Padding(6, 0, 0, 0);
             btnExcel.Click += BtnExportExcel_Click;
 
-            var btnXml = MakeBtn("Export XML", UiTheme.Info, 96);
+            var btnXml = UiTheme.CreateGhostButton("Export XML", 110, 34, UiIcon.Xml);
+            btnXml.Margin = new Padding(6, 0, 0, 0);
             btnXml.Click += BtnExportXmlSingle_Click;
 
-            var btnRefresh = MakeBtn("Muat Ulang", UiTheme.Slate, 92);
+            var btnRefresh = UiTheme.CreateGhostButton("Muat Ulang", 108, 34, UiIcon.Refresh);
+            btnRefresh.Margin = new Padding(6, 0, 0, 0);
             btnRefresh.Click += (s, e) => LoadList();
 
             flwActions.Controls.Add(btnCetak);

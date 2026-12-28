@@ -101,11 +101,11 @@ namespace PurchasingUP.Forms
             btnBatal.Dock = DockStyle.Right;
             btnBatal.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
-            var btnSimpanCetak = UiTheme.CreateSecondaryButton("Simpan && Cetak", 138, 36);
+            var btnSimpanCetak = UiTheme.CreateSecondaryButton("Simpan && Cetak", 148, 36, UiIcon.Print);
             btnSimpanCetak.Dock = DockStyle.Right;
             btnSimpanCetak.Click += (s, e) => SimpanPp(cetakSetelahSimpan: true);
 
-            var btnSimpan = UiTheme.CreatePrimaryButton("Simpan PP", 118, 36);
+            var btnSimpan = UiTheme.CreatePrimaryButton("Simpan PP", 124, 36, UiIcon.Save);
             btnSimpan.Dock = DockStyle.Right;
             btnSimpan.Click += (s, e) => SimpanPp(cetakSetelahSimpan: false);
 
@@ -221,34 +221,14 @@ namespace PurchasingUP.Forms
             });
 
             var pnlCariBar = new Panel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(0, 2, 0, 8) };
-            var btnCari = new Guna2Button
-            {
-                Text = "Cari",
-                Size = new Size(74, 34),
-                BorderRadius = 6,
-                FillColor = UiTheme.Slate,
-                HoverState = { FillColor = UiTheme.NavyHover },
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
-            btnCari.Click += (s, e) => LoadKatalogBarang(_txtCariBarang.Text.Trim());
-
-            _txtCariBarang = UiTheme.CreateTextBox(0, 0, 380, "Cari kode, nama barang, atau barcode...");
+            _txtCariBarang = UiTheme.CreateSearchBox(
+                0, 0, 460,
+                "Ketik kode, nama barang, atau barcode...",
+                kw => LoadKatalogBarang(kw),
+                debounceMs: 240,
+                smallFont: false);
             _txtCariBarang.Dock = DockStyle.Fill;
-            _txtCariBarang.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    e.SuppressKeyPress = true;
-                    LoadKatalogBarang(_txtCariBarang.Text.Trim());
-                }
-            };
             pnlCariBar.Controls.Add(_txtCariBarang);
-            pnlCariBar.Controls.Add(new Panel { Dock = DockStyle.Right, Width = 8 });
-            pnlCariBar.Controls.Add(btnCari);
-            _txtCariBarang.BringToFront();
 
             _dgvKatalog = new DataGridView { Dock = DockStyle.Fill };
             UiTheme.StyleDataGridView(_dgvKatalog);
@@ -328,8 +308,8 @@ namespace PurchasingUP.Forms
             _txtKetItem.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; BtnTambah_Click(s, e); } };
             cardAdd.Controls.Add(_txtKetItem);
 
-            var btnTambah = UiTheme.CreatePrimaryButton("+ Tambah", 122, 34);
-            btnTambah.Location = new Point(362, 187);
+            var btnTambah = UiTheme.CreatePrimaryButton("Tambah Item", 132, 34, UiIcon.Plus);
+            btnTambah.Location = new Point(352, 187);
             btnTambah.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             btnTambah.Click += BtnTambah_Click;
             cardAdd.Controls.Add(btnTambah);
@@ -366,7 +346,7 @@ namespace PurchasingUP.Forms
             };
             pnlListHeader.Controls.Add(_lblItemCountBadge);
 
-            _btnHapusBaris = UiTheme.CreateDangerSoftButton("Hapus Baris", 98, 30);
+            _btnHapusBaris = UiTheme.CreateDangerSoftButton("Hapus Baris", 112, 30, UiIcon.Trash);
             _btnHapusBaris.Dock = DockStyle.Right;
             _btnHapusBaris.Enabled = false;
             _btnHapusBaris.Click += BtnHapusBaris_Click;

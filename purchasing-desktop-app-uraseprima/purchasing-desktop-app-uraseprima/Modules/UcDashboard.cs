@@ -102,17 +102,8 @@ namespace PurchasingUP.Modules
                 Location = new Point(0, 6)
             });
 
-            var btnRefresh = new Guna2Button
-            {
-                Text = "Muat Ulang",
-                Size = new Size(94, 30),
-                BorderRadius = 6,
-                FillColor = UiTheme.Slate,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnRefresh = UiTheme.CreateGhostButton("Muat Ulang", 108, 30, UiIcon.Refresh);
+            btnRefresh.Dock = DockStyle.Right;
             btnRefresh.Click += (s, e) => LoadData();
             pnlLeftHeader.Controls.Add(btnRefresh);
 
@@ -125,14 +116,16 @@ namespace PurchasingUP.Modules
                 Padding = new Padding(0, 10, 0, 0),
                 BackColor = Color.Transparent
             };
-            flwQuick.Controls.Add(MakeQuickBtn("Pengajuan (PP)", UiTheme.Emerald, "PP", 112));
-            flwQuick.Controls.Add(MakeQuickBtn("Order (OP)", UiTheme.NavyDark, "OP", 98));
-            flwQuick.Controls.Add(MakeQuickBtn("Terima Barang", UiTheme.Info, "BTB", 110));
-            flwQuick.Controls.Add(MakeQuickBtn("Export XML", UiTheme.Slate, "EXPORT", 94));
+            flwQuick.Controls.Add(MakeQuickBtn("Pengajuan", "PP", 106, UiIcon.Pengajuan, isPrimary: true));
+            flwQuick.Controls.Add(MakeQuickBtn("Order (OP)", "OP", 106, UiIcon.Order));
+            flwQuick.Controls.Add(MakeQuickBtn("Terima BTB", "BTB", 112, UiIcon.TerimaBarang));
+            flwQuick.Controls.Add(MakeQuickBtn("Keluar BKB", "BKB", 112, UiIcon.KeluarBarang));
             pnlQuickActions.Controls.Add(flwQuick);
 
             _dgvGudang = new DataGridView { Dock = DockStyle.Fill };
             UiTheme.StyleDataGridView(_dgvGudang);
+            _dgvGudang.ColumnHeadersDefaultCellStyle.Padding = new Padding(4, 0, 4, 0);
+            _dgvGudang.DefaultCellStyle.Padding = new Padding(4, 4, 4, 4);
             _dgvGudang.CellFormatting += DgvGudang_CellFormatting;
 
             pnlLeftCard.Controls.Add(_dgvGudang);
@@ -160,17 +153,8 @@ namespace PurchasingUP.Modules
 
             if (UserSession.CanViewAuditLog)
             {
-                var btnSeeAll = new Guna2Button
-                {
-                    Text = "Riwayat",
-                    Size = new Size(78, 30),
-                    BorderRadius = 6,
-                    FillColor = UiTheme.NavyDark,
-                    ForeColor = Color.White,
-                    Font = UiTheme.FontSmallBold,
-                    Dock = DockStyle.Right,
-                    Cursor = Cursors.Hand
-                };
+                var btnSeeAll = UiTheme.CreateGhostButton("Riwayat", 92, 30, UiIcon.Riwayat);
+                btnSeeAll.Dock = DockStyle.Right;
                 btnSeeAll.Click += (s, e) => _navigate?.Invoke("AUDIT");
                 pnlRightHeader.Controls.Add(btnSeeAll);
             }
@@ -187,19 +171,12 @@ namespace PurchasingUP.Modules
             tlpBody.Controls.Add(pnlRightCard, 1, 0);
         }
 
-        private Guna2Button MakeQuickBtn(string text, Color fill, string moduleKey, int width)
+        private Guna2Button MakeQuickBtn(string text, string moduleKey, int width, UiIcon icon, bool isPrimary = false)
         {
-            var btn = new Guna2Button
-            {
-                Text = text,
-                Size = new Size(width, 32),
-                BorderRadius = 6,
-                FillColor = fill,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Margin = new Padding(0, 0, 8, 0),
-                Cursor = Cursors.Hand
-            };
+            var btn = isPrimary
+                ? UiTheme.CreatePrimaryButton(text, width, 32, icon)
+                : UiTheme.CreateGhostButton(text, width, 32, icon);
+            btn.Margin = new Padding(0, 0, 8, 0);
             btn.Click += (s, e) => _navigate?.Invoke(moduleKey);
             return btn;
         }
@@ -448,13 +425,13 @@ namespace PurchasingUP.Modules
                 col.SortMode = DataGridViewColumnSortMode.NotSortable;
             }
 
-            SetFixedCol(_dgvGudang, "kode_gudang", "Gdg", 56);
+            SetFixedCol(_dgvGudang, "kode_gudang", "Gdg", 60);
             SetHeader(_dgvGudang, "nama_gudang", "Nama Gudang", 100, minWidth: 140);
-            SetFixedCol(_dgvGudang, "status_label", "Status", 76);
-            SetFixedCol(_dgvGudang, "pp_aktif", "PP", 48, DataGridViewContentAlignment.MiddleCenter);
-            SetFixedCol(_dgvGudang, "op_aktif", "OP", 48, DataGridViewContentAlignment.MiddleCenter);
-            SetFixedCol(_dgvGudang, "btb_bulan", "BTB", 50, DataGridViewContentAlignment.MiddleCenter);
-            SetFixedCol(_dgvGudang, "bkb_bulan", "BKB", 50, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedCol(_dgvGudang, "status_label", "Status", 78);
+            SetFixedCol(_dgvGudang, "pp_aktif", "PP", 42, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedCol(_dgvGudang, "op_aktif", "OP", 42, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedCol(_dgvGudang, "btb_bulan", "BTB", 46, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedCol(_dgvGudang, "bkb_bulan", "BKB", 46, DataGridViewContentAlignment.MiddleCenter);
         }
 
         private static void SetFixedCol(DataGridView dgv, string colName, string header, int width,

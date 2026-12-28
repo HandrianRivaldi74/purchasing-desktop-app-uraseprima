@@ -36,43 +36,17 @@ namespace PurchasingUP.Modules
             // Toolbar 1 baris ringkas
             var pnlToolbar = new Panel { Dock = DockStyle.Top, Height = 54, Padding = new Padding(0, 6, 0, 12) };
 
-            _cmbGudang = new Guna2ComboBox
-            {
-                Location = new Point(0, 6),
-                Size = new Size(145, 36),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontBody
-            };
+            _cmbGudang = UiTheme.CreateComboBox(0, 6, 145, editable: false, smallFont: false);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadKatalog();
             pnlToolbar.Controls.Add(_cmbGudang);
 
-            _txtSearch = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontBody,
-                Location = new Point(155, 6),
-                Size = new Size(290, 36),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                FocusedState = { BorderColor = UiTheme.NavyDark },
-                PlaceholderText = "Cari kode, nama, barcode, rak..."
-            };
-            _txtSearch.KeyDown += (s, e) =>
-            {
-                if (e.KeyCode == Keys.Enter)
-                {
-                    e.SuppressKeyPress = true;
-                    LoadKatalog();
-                }
-            };
+            _txtSearch = UiTheme.CreateSearchBox(155, 6, 320, "Cari kode, nama, barcode, rak...", _ => LoadKatalog(), debounceMs: 260, smallFont: false);
             pnlToolbar.Controls.Add(_txtSearch);
 
             _chkKritis = new Guna2CheckBox
             {
                 Text = "Stok Kritis",
-                Location = new Point(458, 14),
+                Location = new Point(488, 14),
                 AutoSize = true,
                 Font = UiTheme.FontBody,
                 ForeColor = UiTheme.TextPrimary,
@@ -81,32 +55,8 @@ namespace PurchasingUP.Modules
             _chkKritis.CheckedChanged += (s, e) => LoadKatalog();
             pnlToolbar.Controls.Add(_chkKritis);
 
-            var btnCari = new Guna2Button
-            {
-                Text = "Cari",
-                Location = new Point(564, 6),
-                Size = new Size(82, 36),
-                BorderRadius = 6,
-                FillColor = UiTheme.Emerald,
-                HoverState = { FillColor = UiTheme.EmeraldHover },
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Cursor = Cursors.Hand
-            };
-            btnCari.Click += (s, e) => LoadKatalog();
-            pnlToolbar.Controls.Add(btnCari);
-
-            var btnRefresh = new Guna2Button
-            {
-                Text = "Muat Ulang",
-                Size = new Size(96, 36),
-                BorderRadius = 6,
-                FillColor = UiTheme.Slate,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnRefresh = UiTheme.CreateGhostButton("Muat Ulang", 112, 34, UiIcon.Refresh);
+            btnRefresh.Dock = DockStyle.Right;
             btnRefresh.Click += (s, e) =>
             {
                 _txtSearch.Text = string.Empty;

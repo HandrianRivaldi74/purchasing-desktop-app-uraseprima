@@ -53,46 +53,20 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
-            _cmbGudang = new Guna2ComboBox
-            {
-                Location = new Point(0, 2),
-                Size = new Size(110, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontSmall
-            };
+            _cmbGudang = UiTheme.CreateComboBox(0, 2, 92, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _cmbStatus = new Guna2ComboBox
-            {
-                Location = new Point(118, 2),
-                Size = new Size(118, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontSmall
-            };
+            _cmbStatus = UiTheme.CreateComboBox(98, 2, 98, editable: false, smallFont: true);
             _cmbStatus.Items.AddRange(new object[] { "AKTIF", "SEMUA", "DIAJUKAN", "DIREVIEW", "DIPESAN", "PARSIAL", "SELESAI", "DIBATALKAN" });
             _cmbStatus.SelectedIndex = 0;
             _cmbStatus.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbStatus);
 
-            _txtCari = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontSmall,
-                Location = new Point(244, 2),
-                Size = new Size(210, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "Cari No. PP, barang, pemohon..."
-            };
-            _txtCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadList(); } };
+            _txtCari = UiTheme.CreateSearchBox(202, 2, 185, "Cari PP, barang...", _ => LoadList());
             pnlTool.Controls.Add(_txtCari);
 
-            // Tombol aksi kanan
+            // Tombol aksi kanan — hierarki elegan: 1 Primary + 1 Secondary + Utility Outline + Soft Danger
             var flwActions = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
@@ -103,20 +77,25 @@ namespace PurchasingUP.Modules
                 Padding = new Padding(0)
             };
 
-            var btnBuatPp = MakeBtn("+ Buat PP", UiTheme.Emerald, 96);
+            var btnBuatPp = UiTheme.CreatePrimaryButton("Buat PP", 96, 34, UiIcon.Plus);
+            btnBuatPp.Margin = new Padding(6, 0, 0, 0);
             btnBuatPp.Click += BtnBuatPp_Click;
 
-            var btnBuatOp = MakeBtn("Proses OP", UiTheme.NavyDark, 96);
+            var btnBuatOp = UiTheme.CreateSecondaryButton("Proses ke OP", 120, 34, UiIcon.ArrowRight);
+            btnBuatOp.Margin = new Padding(6, 0, 0, 0);
             btnBuatOp.Visible = UserSession.CanCreateOp;
             btnBuatOp.Click += BtnProsesOp_Click;
 
-            var btnTarikObat = MakeBtn("Sinkron PP", UiTheme.Info, 98);
+            var btnTarikObat = UiTheme.CreateGhostButton("Tarik PP Gudang", 132, 34, UiIcon.Sync);
+            btnTarikObat.Margin = new Padding(6, 0, 0, 0);
             btnTarikObat.Click += BtnSinkronPp_Click;
 
-            var btnCetak = MakeBtn("Cetak", UiTheme.Slate, 72);
+            var btnCetak = UiTheme.CreateGhostButton("Cetak PP", 96, 34, UiIcon.Print);
+            btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetak_Click;
 
-            var btnBatal = MakeBtn("Batal", UiTheme.Danger, 68);
+            var btnBatal = UiTheme.CreateDangerSoftButton("Batalkan", 94, 34, UiIcon.Cancel);
+            btnBatal.Margin = new Padding(6, 0, 0, 0);
             btnBatal.Visible = UserSession.CanCreateOp;
             btnBatal.Click += BtnBatal_Click;
 
@@ -262,19 +241,22 @@ namespace PurchasingUP.Modules
             var dtDet = _repo.GetDetailsDataTable(noPp);
             _dgvDetail.DataSource = dtDet;
 
-            string[] visible = { "kode_barang", "nama_barang", "spesifikasi_teknis", "qty_diminta", "qty_dipesan", "qty_diterima", "sisa_order", "satuan_dasar", "keterangan" };
+            string[] visible = { "kode_barang", "nama_barang", "spesifikasi_teknis", "qty_diminta", "satuan_dasar", "qty_dipesan", "qty_diterima", "sisa_order", "keterangan" };
             foreach (DataGridViewColumn c in _dgvDetail.Columns)
+            {
                 c.Visible = Array.IndexOf(visible, c.Name) >= 0;
+                c.SortMode = DataGridViewColumnSortMode.NotSortable;
+            }
 
-            SetCol(_dgvDetail, "kode_barang", "Kode", 95);
+            SetFixedCol(_dgvDetail, "kode_barang", "Kode", 118);
             SetCol(_dgvDetail, "nama_barang", "Nama Barang", 200);
             SetCol(_dgvDetail, "spesifikasi_teknis", "Spesifikasi", 120);
-            SetCol(_dgvDetail, "qty_diminta", "Diminta", 72, DataGridViewContentAlignment.MiddleRight, "#,##0.##");
-            SetCol(_dgvDetail, "qty_dipesan", "Sudah OP", 72, DataGridViewContentAlignment.MiddleRight, "#,##0.##");
-            SetCol(_dgvDetail, "qty_diterima", "Diterima", 72, DataGridViewContentAlignment.MiddleRight, "#,##0.##");
-            SetCol(_dgvDetail, "sisa_order", "Sisa OP", 72, DataGridViewContentAlignment.MiddleRight, "#,##0.##");
-            SetCol(_dgvDetail, "satuan_dasar", "Satuan", 60);
-            SetCol(_dgvDetail, "keterangan", "Catatan", 110);
+            SetFixedCol(_dgvDetail, "qty_diminta", "Diminta", 84, DataGridViewContentAlignment.MiddleRight, "#,##0.##");
+            SetFixedCol(_dgvDetail, "satuan_dasar", "Satuan", 76);
+            SetFixedCol(_dgvDetail, "qty_dipesan", "Sudah OP", 92, DataGridViewContentAlignment.MiddleRight, "#,##0.##");
+            SetFixedCol(_dgvDetail, "qty_diterima", "Diterima", 88, DataGridViewContentAlignment.MiddleRight, "#,##0.##");
+            SetFixedCol(_dgvDetail, "sisa_order", "Sisa OP", 84, DataGridViewContentAlignment.MiddleRight, "#,##0.##");
+            SetCol(_dgvDetail, "keterangan", "Catatan", 100);
         }
 
         private void DgvPp_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
@@ -376,6 +358,18 @@ namespace PurchasingUP.Modules
             {
                 MessageBox.Show(ex.Message, "Tidak Dapat Dibatalkan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+        }
+
+        private static void SetFixedCol(DataGridView dgv, string name, string header, int width,
+            DataGridViewContentAlignment align = DataGridViewContentAlignment.MiddleLeft, string format = null)
+        {
+            if (!dgv.Columns.Contains(name)) return;
+            var c = dgv.Columns[name];
+            c.HeaderText = header;
+            c.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            c.Width = width;
+            c.DefaultCellStyle.Alignment = align;
+            if (!string.IsNullOrEmpty(format)) c.DefaultCellStyle.Format = format;
         }
 
         private static void SetCol(DataGridView dgv, string name, string header, int weight,
