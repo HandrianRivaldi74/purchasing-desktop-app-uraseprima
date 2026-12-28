@@ -485,9 +485,14 @@ namespace PurchasingUP.Repositories
                         // 3. Sinkronisasi ATOMIK ke Database Gudang (Stok + Mutasi IN + Mirror BTB)
                         adapter.TerapkanBarangMasuk(conn, tx, syncDto);
 
-                        // 4. Recalc status OP & PP
+                        // 4. Recalc status OP & PP (+ mirror progres penerimaan ke sip3.pembelian/barang_dibeli bila ENG)
                         foreach (var opNo in affectedOps) RecalcStatusOp(conn, tx, opNo);
-                        foreach (var ppNo in affectedPps) PengajuanRepository.RecalcStatusPp(conn, tx, ppNo);
+                        foreach (var ppNo in affectedPps)
+                        {
+                            PengajuanRepository.RecalcStatusPp(conn, tx, ppNo);
+                            if (string.Equals(kodeGudang, "ENG", StringComparison.OrdinalIgnoreCase))
+                                SyncProgresBtbKeSip3(conn, tx, ppNo, header.TanggalBtb.Date);
+                        }
 
                         AuditService.Log("SIMPAN_BTB", kodeGudang, noBtb,
                             $"Terima barang {noBtb} dari {header.NamaSupplier.Trim()} ({header.Details.Count} item, OP: {header.NoOp ?? "-"})",
@@ -568,7 +573,12 @@ namespace PurchasingUP.Repositories
                             new MySqlParameter("@no", noBtb));
 
                         foreach (var opNo in affectedOps) RecalcStatusOp(conn, tx, opNo);
-                        foreach (var ppNo in affectedPps) PengajuanRepository.RecalcStatusPp(conn, tx, ppNo);
+                        foreach (var ppNo in affectedPps)
+                        {
+                            PengajuanRepository.RecalcStatusPp(conn, tx, ppNo);
+                            if (string.Equals(asalGudang, "ENG", StringComparison.OrdinalIgnoreCase))
+                                SyncProgresBtbKeSip3(conn, tx, ppNo, null);
+                        }
 
                         AuditService.Log("HAPUS_BTB", asalGudang, noBtb,
                             $"Hapus BTB {noBtb} & rollback stok gudang {asalGudang}", conn, tx);
@@ -609,6 +619,69 @@ namespace PurchasingUP.Repositories
                 "UPDATE pur_op SET status = @st, updated_at = NOW() WHERE no_op = @no AND status <> 'DIBATALKAN';",
                 new MySqlParameter("@st", newStatus),
                 new MySqlParameter("@no", noOp));
+        }
+
+        /// <summary>
+        /// Sinkronisasi balik progres penerimaan BTB Engineering ke sip3.barang_dibeli & sip3.pembelian
+        /// agar tim Engineering langsung melihat status barang datang / siap diambil di aplikasi SIP3.
+        /// </summary>
+        private static void SyncProgresBtbKeSip3(MySqlConnection conn, MySqlTransaction tx, string noPengajuan, DateTime? tglDatang)
+        {
+            if (string.IsNullOrWhiteSpace(noPengajuan)) return;
+            try
+            {
+                var dtPpDet = DbHelper.Query(conn, tx, @"
+                    SELECT kode_barang, qty_diminta, qty_diterima
+                    FROM pur_pengajuan_detail
+                    WHERE no_pengajuan = @no;",
+                    new MySqlParameter("@no", noPengajuan));
+
+                if (dtPpDet.Rows.Count == 0) return;
+
+                bool semuaLunas = true;
+                foreach (DataRow r in dtPpDet.Rows)
+                {
+                    string kd = r["kode_barang"]?.ToString().Trim();
+                    decimal minta = Convert.ToDecimal(r["qty_diminta"]);
+                    decimal terima = Convert.ToDecimal(r["qty_diterima"]);
+                    decimal sisa = Math.Max(minta - terima, 0m);
+                    bool lunas = terima >= minta && minta > 0m;
+                    if (!lunas) semuaLunas = false;
+
+                    if (string.IsNullOrEmpty(kd) || kd == "-") continue;
+
+                    DbHelper.Execute(conn, tx, @"
+                        UPDATE `sip3`.`barang_dibeli`
+                        SET jumlah_datang = @terima,
+                            jumlah_sisa = @sisa,
+                            tgl_datang = CASE WHEN @terima > 0 THEN COALESCE(@tgl, tgl_datang) ELSE NULL END,
+                            status = @st,
+                            tgl_selesai = CASE WHEN @lunas = 1 THEN NOW() ELSE NULL END,
+                            label = @lbl
+                        WHERE kd_pembelian = @noPp AND kd_barang = @kd;",
+                        new MySqlParameter("@terima", terima),
+                        new MySqlParameter("@sisa", sisa),
+                        new MySqlParameter("@tgl", tglDatang.HasValue ? (object)tglDatang.Value.Date : DBNull.Value),
+                        new MySqlParameter("@st", lunas ? "SELESAI" : "MENUNGGU"),
+                        new MySqlParameter("@lunas", lunas ? 1 : 0),
+                        new MySqlParameter("@lbl", lunas ? "BARANG SUDAH SIAP" : "MENUNGGU PENGIRIMAN"),
+                        new MySqlParameter("@noPp", noPengajuan),
+                        new MySqlParameter("@kd", kd));
+                }
+
+                DbHelper.Execute(conn, tx, @"
+                    UPDATE `sip3`.`pembelian`
+                    SET status = @st,
+                        tgl_selesai = CASE WHEN @lunas = 1 THEN CURDATE() ELSE NULL END
+                    WHERE kd_pembelian = @noPp;",
+                    new MySqlParameter("@st", semuaLunas ? "SELESAI" : "MENUNGGU"),
+                    new MySqlParameter("@lunas", semuaLunas ? 1 : 0),
+                    new MySqlParameter("@noPp", noPengajuan));
+            }
+            catch
+            {
+                // Abaikan bila DB sip3 tidak tersedia atau PP Engineering bukan berasal dari sip3
+            }
         }
 
         private static DataTable CreateUnifiedBtbSchema()

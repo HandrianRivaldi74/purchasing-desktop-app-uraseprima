@@ -323,15 +323,17 @@ namespace PurchasingUP.Repositories
                             }
                         }
 
-                        // Perbarui status PP di purchasing & mirror ke Gudang Obat bila PP berasal dari sana
+                        // Perbarui status PP di purchasing & mirror ke Gudang Obat (go_pengajuan_barang) serta Engineering (sip3.pembelian)
                         var cfgObat = _gudangRepo.GetByKode("OBAT");
                         string dbObat = cfgObat != null && !string.IsNullOrWhiteSpace(cfgObat.DbName) ? cfgObat.DbName.Trim() : "gudang";
+                        string noOpClean = header.NoOp.Trim();
+                        string noOpShort24 = noOpClean.Length > 24 ? noOpClean.Substring(0, 24) : noOpClean;
 
                         foreach (var noPp in affectedPpNos)
                         {
                             PengajuanRepository.RecalcStatusPp(conn, tx, noPp);
 
-                            // Mirror aman (hanya terupdate bila no_pengajuan memang ada di go_pengajuan_barang)
+                            // 1) Mirror aman ke Gudang Obat (go_pengajuan_barang)
                             try
                             {
                                 DbHelper.Execute(conn, tx, $@"
@@ -342,7 +344,7 @@ namespace PurchasingUP.Repositories
                                         tanggal_op = COALESCE(tanggal_op, @tglOp),
                                         nama_supplier = COALESCE(NULLIF(nama_supplier, ''), @supp)
                                     WHERE no_pengajuan = @noPp;",
-                                    new MySqlParameter("@noOp", header.NoOp.Trim()),
+                                    new MySqlParameter("@noOp", noOpClean),
                                     new MySqlParameter("@antrian", string.IsNullOrWhiteSpace(header.NoAntrian) ? (object)DBNull.Value : header.NoAntrian.Trim()),
                                     new MySqlParameter("@tglOp", header.TanggalOp.Date),
                                     new MySqlParameter("@supp", header.NamaSupplier.Trim()),
@@ -351,6 +353,44 @@ namespace PurchasingUP.Repositories
                             catch
                             {
                                 // Abaikan bila tabel mirror tidak berlaku untuk gudang ini
+                            }
+
+                            // 2) Mirror aman ke Engineering (sip3.pembelian & sip3.barang_dibeli)
+                            try
+                            {
+                                DbHelper.Execute(conn, tx, @"
+                                    UPDATE `sip3`.`pembelian`
+                                    SET no_po = COALESCE(NULLIF(no_po, ''), @noOp),
+                                        kd_antrian = COALESCE(NULLIF(kd_antrian, ''), @antrian),
+                                        tgl_antrian = COALESCE(tgl_antrian, @tglOp),
+                                        status = CASE WHEN UPPER(COALESCE(status, '')) IN ('', 'BARU', 'DIAJUKAN') THEN 'MENUNGGU' ELSE status END
+                                    WHERE kd_pembelian = @noPp;",
+                                    new MySqlParameter("@noOp", noOpClean),
+                                    new MySqlParameter("@antrian", string.IsNullOrWhiteSpace(header.NoAntrian) ? (object)DBNull.Value : header.NoAntrian.Trim()),
+                                    new MySqlParameter("@tglOp", header.TanggalOp.Date),
+                                    new MySqlParameter("@noPp", noPp));
+
+                                foreach (var item in header.Details.Where(d => string.Equals(d.AsalGudang, "ENG", StringComparison.OrdinalIgnoreCase)))
+                                {
+                                    if (string.IsNullOrWhiteSpace(item.KodeBarang) || item.KodeBarang == "-") continue;
+                                    DbHelper.Execute(conn, tx, @"
+                                        UPDATE `sip3`.`barang_dibeli`
+                                        SET no_po = COALESCE(NULLIF(no_po, ''), @noOp),
+                                            op = COALESCE(NULLIF(op, ''), @noOpShort),
+                                            estimasi = COALESCE(estimasi, @est),
+                                            status = CASE WHEN UPPER(COALESCE(status, '')) IN ('', 'BARU', 'DIAJUKAN') THEN 'MENUNGGU' ELSE status END,
+                                            label = CASE WHEN COALESCE(label, '') = '' THEN 'MENUNGGU PENGIRIMAN' ELSE label END
+                                        WHERE kd_pembelian = @noPp AND kd_barang = @kd;",
+                                        new MySqlParameter("@noOp", noOpClean),
+                                        new MySqlParameter("@noOpShort", noOpShort24),
+                                        new MySqlParameter("@est", header.EstimasiDatang.HasValue ? (object)header.EstimasiDatang.Value.Date : DBNull.Value),
+                                        new MySqlParameter("@noPp", noPp),
+                                        new MySqlParameter("@kd", item.KodeBarang.Trim()));
+                                }
+                            }
+                            catch
+                            {
+                                // Abaikan bila DB sip3 tidak tersedia / PP bukan berasal dari sip3
                             }
                         }
 
@@ -418,8 +458,43 @@ namespace PurchasingUP.Repositories
                             "UPDATE pur_op SET status = 'DIBATALKAN', updated_at = NOW() WHERE no_op = @no;",
                             new MySqlParameter("@no", noOp));
 
+                        var cfgObat = _gudangRepo.GetByKode("OBAT");
+                        string dbObat = cfgObat != null && !string.IsNullOrWhiteSpace(cfgObat.DbName) ? cfgObat.DbName.Trim() : "gudang";
+
                         foreach (var noPp in affectedPps)
+                        {
                             PengajuanRepository.RecalcStatusPp(conn, tx, noPp);
+
+                            // Bersihkan mirror no_op bila OP yang dibatalkan tercatat pada go_pengajuan_barang / sip3.pembelian
+                            try
+                            {
+                                DbHelper.Execute(conn, tx, $@"
+                                    UPDATE `{dbObat}`.`go_pengajuan_barang`
+                                    SET no_op = NULL, no_antrian = NULL, status = 'DIAJUKAN'
+                                    WHERE no_pengajuan = @noPp AND no_op = @noOp;",
+                                    new MySqlParameter("@noPp", noPp),
+                                    new MySqlParameter("@noOp", noOp));
+                            }
+                            catch { }
+
+                            try
+                            {
+                                DbHelper.Execute(conn, tx, @"
+                                    UPDATE `sip3`.`pembelian`
+                                    SET no_po = NULL, kd_antrian = NULL, tgl_antrian = NULL
+                                    WHERE kd_pembelian = @noPp AND no_po = @noOp;",
+                                    new MySqlParameter("@noPp", noPp),
+                                    new MySqlParameter("@noOp", noOp));
+
+                                DbHelper.Execute(conn, tx, @"
+                                    UPDATE `sip3`.`barang_dibeli`
+                                    SET no_po = NULL, op = NULL, estimasi = NULL
+                                    WHERE kd_pembelian = @noPp AND no_po = @noOp;",
+                                    new MySqlParameter("@noPp", noPp),
+                                    new MySqlParameter("@noOp", noOp));
+                            }
+                            catch { }
+                        }
 
                         AuditService.Log("BATAL_OP", gdg, noOp, $"Batalkan OP {noOp}", conn, tx);
                         tx.Commit();
