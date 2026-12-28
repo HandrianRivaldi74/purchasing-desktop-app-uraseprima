@@ -11,8 +11,8 @@ namespace PurchasingUP.Modules
     {
         private readonly AuditLogRepository _repo = new AuditLogRepository();
 
-        private DateTimePicker _dtpDari;
-        private DateTimePicker _dtpSampai;
+        private Guna2DateTimePicker _dtpDari;
+        private Guna2DateTimePicker _dtpSampai;
         private Guna2ComboBox _cmbAksi;
         private Guna2ComboBox _cmbGudang;
         private Guna2TextBox _txtKeyword;
@@ -39,23 +39,11 @@ namespace PurchasingUP.Modules
             var pnlFilter = new Panel { Dock = DockStyle.Top, Height = 64 };
 
             pnlFilter.Controls.Add(MakeLabel("Dari", 0, 2));
-            _dtpDari = new DateTimePicker
-            {
-                Location = new Point(0, 22),
-                Size = new Size(125, 34),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today.AddDays(-7)
-            };
+            _dtpDari = UiTheme.CreateDatePicker(0, 20, 126, DateTime.Today.AddDays(-7), smallFont: true);
             pnlFilter.Controls.Add(_dtpDari);
 
             pnlFilter.Controls.Add(MakeLabel("Sampai", 136, 2));
-            _dtpSampai = new DateTimePicker
-            {
-                Location = new Point(136, 22),
-                Size = new Size(125, 34),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today
-            };
+            _dtpSampai = UiTheme.CreateDatePicker(136, 20, 126, DateTime.Today, smallFont: true);
             pnlFilter.Controls.Add(_dtpSampai);
 
             pnlFilter.Controls.Add(MakeLabel("Aksi", 274, 2));

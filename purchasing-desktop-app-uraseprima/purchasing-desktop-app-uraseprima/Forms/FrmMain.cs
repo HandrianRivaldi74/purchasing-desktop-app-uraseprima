@@ -359,6 +359,7 @@ namespace PurchasingUP.Forms
             }
 
             view.Dock = DockStyle.Fill;
+            UiTheme.PolishInputControls(view);
             _pnlContentHost.Controls.Add(view);
         }
 

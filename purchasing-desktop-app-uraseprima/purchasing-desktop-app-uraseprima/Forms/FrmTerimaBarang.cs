@@ -27,7 +27,7 @@ namespace PurchasingUP.Forms
 
         private Guna2ComboBox _cmbGudang;
         private Guna2TextBox _txtNoBtb;
-        private DateTimePicker _dtpTanggal;
+        private Guna2DateTimePicker _dtpTanggal;
         private Guna2ComboBox _cmbOpAktif;
         private Guna2ComboBox _cmbSupplier;
         private Guna2TextBox _txtSuratJalan;
@@ -80,20 +80,7 @@ namespace PurchasingUP.Forms
             Font = UiTheme.FontBody;
 
             // Header
-            var pnlHeader = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 56,
-                BackColor = UiTheme.NavyDark
-            };
-            pnlHeader.Controls.Add(new Label
-            {
-                Text = "Terima Barang (BTB) — Update Stok Otomatis",
-                Font = UiTheme.FontPageTitle,
-                ForeColor = Color.White,
-                AutoSize = true,
-                Location = new Point(20, 14)
-            });
+            var pnlHeader = UiTheme.CreateDialogHeader("Terima Barang (BTB)", "Update Stok Gudang Otomatis");
 
             // Footer
             var pnlFooter = new Panel
@@ -119,16 +106,19 @@ namespace PurchasingUP.Forms
                 Text = "0 item diterima"
             };
 
-            var btnBatal = MakeFooterBtn("Batal", UiTheme.TextMuted, 86);
+            var btnBatal = UiTheme.CreateGhostButton("Batal", 88, 36);
+            btnBatal.Dock = DockStyle.Right;
             btnBatal.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
             var btnSimpanStiker = MakeFooterBtn("Simpan && Stiker", UiTheme.Info, 134);
             btnSimpanStiker.Click += (s, e) => SimpanBtb(cetakBtb: false, cetakStiker: true);
 
-            var btnSimpanCetak = MakeFooterBtn("Simpan && Cetak", UiTheme.NavyDark, 134);
+            var btnSimpanCetak = UiTheme.CreateSecondaryButton("Simpan && Cetak", 134, 36);
+            btnSimpanCetak.Dock = DockStyle.Right;
             btnSimpanCetak.Click += (s, e) => SimpanBtb(cetakBtb: true, cetakStiker: false);
 
-            var btnSimpan = MakeFooterBtn("Simpan BTB", UiTheme.Emerald, 118);
+            var btnSimpan = UiTheme.CreatePrimaryButton("Simpan BTB", 118, 36);
+            btnSimpan.Dock = DockStyle.Right;
             btnSimpan.Click += (s, e) => SimpanBtb(cetakBtb: false, cetakStiker: false);
 
             pnlFooter.Controls.Add(_lblFooterInfo);
@@ -174,17 +164,12 @@ namespace PurchasingUP.Forms
             cardInfo.Controls.Add(_cmbGudang);
 
             cardInfo.Controls.Add(MakeLabel("No. BTB", 140, 8));
-            _txtNoBtb = MakeTextBox(140, 26, 165, "Otomatis");
+            _txtNoBtb = UiTheme.CreateTextBox(140, 26, 165, "Otomatis", readOnly: false, mono: true);
+            _txtNoBtb.FillColor = UiTheme.InputReadOnlyBg;
             cardInfo.Controls.Add(_txtNoBtb);
 
             cardInfo.Controls.Add(MakeLabel("Tanggal", 316, 8));
-            _dtpTanggal = new DateTimePicker
-            {
-                Location = new Point(316, 28),
-                Size = new Size(118, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today
-            };
+            _dtpTanggal = UiTheme.CreateDatePicker(316, 26, 122, DateTime.Today);
             _dtpTanggal.ValueChanged += (s, e) => RefreshNomorBtb();
             cardInfo.Controls.Add(_dtpTanggal);
 
@@ -372,24 +357,16 @@ namespace PurchasingUP.Forms
                 Location = new Point(0, 4)
             });
 
-            var btnHapus = new Guna2Button
-            {
-                Text = "Hapus Baris",
-                Size = new Size(96, 28),
-                BorderRadius = 5,
-                FillColor = UiTheme.Danger,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnHapus = UiTheme.CreateDangerSoftButton("Hapus Baris", 98, 30);
+            btnHapus.Dock = DockStyle.Right;
             btnHapus.Click += BtnHapusBaris_Click;
             pnlListTop.Controls.Add(btnHapus);
 
             _dgvBtbItems = new DataGridView { Dock = DockStyle.Fill };
             UiTheme.StyleDataGridView(_dgvBtbItems);
-            _dgvBtbItems.ColumnHeadersHeight = 30;
-            _dgvBtbItems.RowTemplate.Height = 28;
+            _dgvBtbItems.ColumnHeadersHeight = 32;
+            _dgvBtbItems.RowTemplate.Height = 30;
+            UiTheme.AttachEmptyState(_dgvBtbItems, () => "Belum ada barang masuk — pilih dari daftar OP/katalog di atas lalu klik + Terima Item.");
 
             cardList.Controls.Add(_dgvBtbItems);
             cardList.Controls.Add(pnlListTop);
@@ -400,6 +377,7 @@ namespace PurchasingUP.Forms
             Controls.Add(pnlHeader);
             Controls.Add(pnlFooter);
             pnlMain.BringToFront();
+            UiTheme.PolishInputControls(this);
         }
 
         private static Guna2Button MakeFooterBtn(string text, Color fill, int width)

@@ -18,8 +18,8 @@ namespace PurchasingUP.Modules
         private readonly PurchasingReportService _reportSvc = new PurchasingReportService();
         private readonly AccurateXmlExportService _xmlSvc = new AccurateXmlExportService();
 
-        private DateTimePicker _dtpDari;
-        private DateTimePicker _dtpSampai;
+        private Guna2DateTimePicker _dtpDari;
+        private Guna2DateTimePicker _dtpSampai;
         private Guna2ComboBox _cmbGudang;
         private Guna2TextBox _txtCari;
 
@@ -62,48 +62,20 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
-            _dtpDari = new DateTimePicker
-            {
-                Location = new Point(0, 5),
-                Size = new Size(106, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today.AddMonths(-6)
-            };
+            _dtpDari = UiTheme.CreateDatePicker(0, 2, 114, DateTime.Today.AddMonths(-6), smallFont: true);
             _dtpDari.ValueChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_dtpDari);
 
-            _dtpSampai = new DateTimePicker
-            {
-                Location = new Point(112, 5),
-                Size = new Size(106, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today
-            };
+            _dtpSampai = UiTheme.CreateDatePicker(120, 2, 114, DateTime.Today, smallFont: true);
             _dtpSampai.ValueChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_dtpSampai);
 
-            _cmbGudang = new Guna2ComboBox
-            {
-                Location = new Point(224, 2),
-                Size = new Size(104, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontSmall
-            };
+            _cmbGudang = UiTheme.CreateComboBox(240, 2, 100, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _txtCari = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontSmall,
-                Location = new Point(334, 2),
-                Size = new Size(210, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "Cari BKB, Bagian, Penerima, Barang..."
-            };
+            _txtCari = UiTheme.CreateTextBox(346, 2, 200, "Cari BKB, Bagian, Penerima, Barang...");
+            _txtCari.Font = UiTheme.FontSmall;
             _txtCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadList(); } };
             pnlTool.Controls.Add(_txtCari);
 
@@ -264,23 +236,31 @@ namespace PurchasingUP.Modules
 
             string[] visible = { "no_bkb", "asal_gudang", "tgl_bkb_str", "bagian_tujuan", "penerima", "referensi", "jml_item", "keperluan", "exported_str" };
             foreach (DataGridViewColumn c in _dgvBkb.Columns)
+            {
                 c.Visible = Array.IndexOf(visible, c.Name) >= 0;
+                c.SortMode = DataGridViewColumnSortMode.NotSortable;
+            }
 
             SetCol(_dgvBkb, "no_bkb", "No. BKB", 132);
-            SetCol(_dgvBkb, "asal_gudang", "Gdg", 62, DataGridViewContentAlignment.MiddleCenter);
-            SetCol(_dgvBkb, "tgl_bkb_str", "Tanggal", 84);
-            SetCol(_dgvBkb, "bagian_tujuan", "Bagian / Dept", 136);
-            SetCol(_dgvBkb, "penerima", "Penerima", 126);
-            SetCol(_dgvBkb, "referensi", "Referensi", 80);
-            SetCol(_dgvBkb, "jml_item", "Item", 58, DataGridViewContentAlignment.MiddleCenter);
-            if (_dgvBkb.Columns.Contains("jml_item"))
-            {
-                _dgvBkb.Columns["jml_item"].AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
-                _dgvBkb.Columns["jml_item"].Width = 56;
-                _dgvBkb.Columns["jml_item"].SortMode = DataGridViewColumnSortMode.NotSortable;
-            }
-            SetCol(_dgvBkb, "keperluan", "Keperluan", 160);
-            SetCol(_dgvBkb, "exported_str", "Export", 70, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedBkbCol("asal_gudang", "Gdg", 60, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedBkbCol("tgl_bkb_str", "Tanggal", 92);
+            SetCol(_dgvBkb, "bagian_tujuan", "Bagian / Dept", 132);
+            SetCol(_dgvBkb, "penerima", "Penerima", 120);
+            SetFixedBkbCol("referensi", "Referensi", 88);
+            SetFixedBkbCol("jml_item", "Item", 58, DataGridViewContentAlignment.MiddleCenter);
+            SetCol(_dgvBkb, "keperluan", "Keperluan", 150);
+            SetFixedBkbCol("exported_str", "Export", 74, DataGridViewContentAlignment.MiddleCenter);
+        }
+
+        private void SetFixedBkbCol(string name, string header, int width,
+            DataGridViewContentAlignment align = DataGridViewContentAlignment.MiddleLeft)
+        {
+            if (!_dgvBkb.Columns.Contains(name)) return;
+            var c = _dgvBkb.Columns[name];
+            c.HeaderText = header;
+            c.AutoSizeMode = DataGridViewAutoSizeColumnMode.None;
+            c.Width = width;
+            c.DefaultCellStyle.Alignment = align;
         }
 
         private void DgvBkb_CellClick(object sender, DataGridViewCellEventArgs e)

@@ -15,8 +15,8 @@ namespace PurchasingUP.Modules
     {
         private readonly BtbRepository _repo = new BtbRepository();
 
-        private DateTimePicker _dtpDari;
-        private DateTimePicker _dtpSampai;
+        private Guna2DateTimePicker _dtpDari;
+        private Guna2DateTimePicker _dtpSampai;
         private Guna2ComboBox _cmbGudang;
         private Guna2ComboBox _cmbSumber;
         private Guna2TextBox _txtCari;
@@ -61,62 +61,26 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
-            _dtpDari = new DateTimePicker
-            {
-                Location = new Point(0, 5),
-                Size = new Size(105, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today.AddMonths(-6)
-            };
+            _dtpDari = UiTheme.CreateDatePicker(0, 2, 114, DateTime.Today.AddMonths(-6), smallFont: true);
             _dtpDari.ValueChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_dtpDari);
 
-            _dtpSampai = new DateTimePicker
-            {
-                Location = new Point(111, 5),
-                Size = new Size(105, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today
-            };
+            _dtpSampai = UiTheme.CreateDatePicker(120, 2, 114, DateTime.Today, smallFont: true);
             _dtpSampai.ValueChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_dtpSampai);
 
-            _cmbGudang = new Guna2ComboBox
-            {
-                Location = new Point(222, 2),
-                Size = new Size(96, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontSmall
-            };
+            _cmbGudang = UiTheme.CreateComboBox(240, 2, 96, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _cmbSumber = new Guna2ComboBox
-            {
-                Location = new Point(324, 2),
-                Size = new Size(130, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontSmall
-            };
+            _cmbSumber = UiTheme.CreateComboBox(342, 2, 130, editable: false, smallFont: true);
             _cmbSumber.Items.AddRange(new object[] { "SEMUA", "PURCHASING", "APLIKASI GUDANG" });
             _cmbSumber.SelectedIndex = 0;
             _cmbSumber.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbSumber);
 
-            _txtCari = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontSmall,
-                Location = new Point(460, 2),
-                Size = new Size(165, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "Cari BTB, OP, Supplier..."
-            };
+            _txtCari = UiTheme.CreateTextBox(478, 2, 158, "Cari BTB, OP, Supplier...");
+            _txtCari.Font = UiTheme.FontSmall;
             _txtCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadList(); } };
             pnlTool.Controls.Add(_txtCari);
 

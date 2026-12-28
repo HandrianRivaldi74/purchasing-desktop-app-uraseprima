@@ -30,8 +30,8 @@ namespace PurchasingUP.Forms
         private Guna2ComboBox _cmbSupplier;
         private Guna2TextBox _txtNoOp;
         private Guna2TextBox _txtNoAntrian;
-        private DateTimePicker _dtpTglOp;
-        private DateTimePicker _dtpEstimasi;
+        private Guna2DateTimePicker _dtpTglOp;
+        private Guna2DateTimePicker _dtpEstimasi;
         private Guna2TextBox _txtTermin;
         private Guna2ComboBox _cmbMataUang;
         private Guna2TextBox _txtCatatan;
@@ -68,20 +68,7 @@ namespace PurchasingUP.Forms
             Font = UiTheme.FontBody;
 
             // Header
-            var pnlHeader = new Panel
-            {
-                Dock = DockStyle.Top,
-                Height = 56,
-                BackColor = UiTheme.NavyDark
-            };
-            pnlHeader.Controls.Add(new Label
-            {
-                Text = "Buat Order Pembelian (OP)",
-                Font = UiTheme.FontPageTitle,
-                ForeColor = Color.White,
-                AutoSize = true,
-                Location = new Point(20, 14)
-            });
+            var pnlHeader = UiTheme.CreateDialogHeader("Buat Order Pembelian (OP)", "PT. Urase Prima · Pembelian");
 
             // Footer
             var pnlFooter = new Panel
@@ -108,44 +95,16 @@ namespace PurchasingUP.Forms
                 Text = "0 item"
             };
 
-            var btnBatal = new Guna2Button
-            {
-                Text = "Batal",
-                Size = new Size(90, 36),
-                BorderRadius = 6,
-                FillColor = UiTheme.TextMuted,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnBatal = UiTheme.CreateGhostButton("Batal", 92, 36);
+            btnBatal.Dock = DockStyle.Right;
             btnBatal.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
-            var btnSimpanCetak = new Guna2Button
-            {
-                Text = "Simpan && Cetak",
-                Size = new Size(138, 36),
-                BorderRadius = 6,
-                FillColor = UiTheme.NavyDark,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnSimpanCetak = UiTheme.CreateSecondaryButton("Simpan && Cetak", 138, 36);
+            btnSimpanCetak.Dock = DockStyle.Right;
             btnSimpanCetak.Click += (s, e) => SimpanOp(cetak: true);
 
-            var btnSimpan = new Guna2Button
-            {
-                Text = "Simpan OP",
-                Size = new Size(116, 36),
-                BorderRadius = 6,
-                FillColor = UiTheme.Emerald,
-                HoverState = { FillColor = UiTheme.EmeraldHover },
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnSimpan = UiTheme.CreatePrimaryButton("Simpan OP", 118, 36);
+            btnSimpan.Dock = DockStyle.Right;
             btnSimpan.Click += (s, e) => SimpanOp(cetak: false);
 
             pnlFooter.Controls.Add(_lblGrandTotal);
@@ -191,44 +150,26 @@ namespace PurchasingUP.Forms
             cardInfo.Controls.Add(_cmbSupplier);
 
             cardInfo.Controls.Add(MakeLabel("No. OP", 306, 8));
-            _txtNoOp = MakeTextBox(306, 26, 170, "Otomatis");
+            _txtNoOp = UiTheme.CreateTextBox(306, 26, 170, "Otomatis", readOnly: false, mono: true);
+            _txtNoOp.FillColor = UiTheme.InputReadOnlyBg;
             cardInfo.Controls.Add(_txtNoOp);
 
             cardInfo.Controls.Add(MakeLabel("No. Antrian", 488, 8));
-            _txtNoAntrian = MakeTextBox(488, 26, 115, "YYMMNNN");
+            _txtNoAntrian = UiTheme.CreateTextBox(488, 26, 115, "YYMMNNN", readOnly: false, mono: true);
+            _txtNoAntrian.FillColor = UiTheme.InputReadOnlyBg;
             cardInfo.Controls.Add(_txtNoAntrian);
 
             cardInfo.Controls.Add(MakeLabel("Tanggal OP", 614, 8));
-            _dtpTglOp = new DateTimePicker
-            {
-                Location = new Point(614, 28),
-                Size = new Size(118, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today
-            };
+            _dtpTglOp = UiTheme.CreateDatePicker(614, 26, 122, DateTime.Today);
             _dtpTglOp.ValueChanged += (s, e) => RefreshAntrianDanNomor();
             cardInfo.Controls.Add(_dtpTglOp);
 
-            cardInfo.Controls.Add(MakeLabel("Est. Datang", 742, 8));
-            _dtpEstimasi = new DateTimePicker
-            {
-                Location = new Point(742, 28),
-                Size = new Size(118, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today.AddDays(5)
-            };
+            cardInfo.Controls.Add(MakeLabel("Est. Datang", 746, 8));
+            _dtpEstimasi = UiTheme.CreateDatePicker(746, 26, 122, DateTime.Today.AddDays(5));
             cardInfo.Controls.Add(_dtpEstimasi);
 
-            cardInfo.Controls.Add(MakeLabel("Mata Uang", 870, 8));
-            _cmbMataUang = new Guna2ComboBox
-            {
-                Location = new Point(870, 26),
-                Size = new Size(92, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontBody
-            };
+            cardInfo.Controls.Add(MakeLabel("Mata Uang", 878, 8));
+            _cmbMataUang = UiTheme.CreateComboBox(878, 26, 92);
             _cmbMataUang.Items.AddRange(new object[] { "IDR", "USD", "JPY", "EUR", "SGD" });
             _cmbMataUang.SelectedIndex = 0;
             cardInfo.Controls.Add(_cmbMataUang);
@@ -337,24 +278,16 @@ namespace PurchasingUP.Forms
                 Location = new Point(0, 4)
             });
 
-            var btnHapus = new Guna2Button
-            {
-                Text = "Hapus Baris",
-                Size = new Size(96, 28),
-                BorderRadius = 5,
-                FillColor = UiTheme.Danger,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnHapus = UiTheme.CreateDangerSoftButton("Hapus Baris", 98, 30);
+            btnHapus.Dock = DockStyle.Right;
             btnHapus.Click += BtnHapus_Click;
             pnlOpBar.Controls.Add(btnHapus);
 
             _dgvOpItems = new DataGridView { Dock = DockStyle.Fill };
             UiTheme.StyleDataGridView(_dgvOpItems);
-            _dgvOpItems.ColumnHeadersHeight = 30;
-            _dgvOpItems.RowTemplate.Height = 28;
+            _dgvOpItems.ColumnHeadersHeight = 32;
+            _dgvOpItems.RowTemplate.Height = 30;
+            UiTheme.AttachEmptyState(_dgvOpItems, () => "Belum ada item OP — pilih item dari antrean PP di atas lalu klik + Masukkan ke OP.");
 
             cardOp.Controls.Add(_dgvOpItems);
             cardOp.Controls.Add(pnlOpBar);
@@ -365,34 +298,13 @@ namespace PurchasingUP.Forms
             Controls.Add(pnlHeader);
             Controls.Add(pnlFooter);
             pnlMain.BringToFront();
+            UiTheme.PolishInputControls(this);
         }
 
-        private Label MakeLabel(string text, int x, int y)
-        {
-            return new Label
-            {
-                Text = text,
-                Font = UiTheme.FontSmallBold,
-                ForeColor = UiTheme.TextSecondary,
-                AutoSize = true,
-                Location = new Point(x, y)
-            };
-        }
+        private Label MakeLabel(string text, int x, int y) => UiTheme.CreateFieldLabel(text, x, y);
 
         private Guna2TextBox MakeTextBox(int x, int y, int width, string placeholder)
-        {
-            return new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontBody,
-                Location = new Point(x, y),
-                Size = new Size(width, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                FocusedState = { BorderColor = UiTheme.NavyDark },
-                PlaceholderText = placeholder
-            };
-        }
+            => UiTheme.CreateTextBox(x, y, width, placeholder);
 
         private void LoadSuppliers()
         {

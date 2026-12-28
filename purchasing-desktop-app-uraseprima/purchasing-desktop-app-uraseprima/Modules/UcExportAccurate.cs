@@ -31,8 +31,8 @@ namespace PurchasingUP.Modules
         private Panel _pnlXml;
         private Guna2ComboBox _cmbXmlJenis;
         private Guna2ComboBox _cmbXmlGudang;
-        private DateTimePicker _dtpXmlDari;
-        private DateTimePicker _dtpXmlSampai;
+        private Guna2DateTimePicker _dtpXmlDari;
+        private Guna2DateTimePicker _dtpXmlSampai;
         private Guna2CheckBox _chkBelumExport;
         private Label _lblAccConfigInfo;
         private DataGridView _dgvXmlBtb;
@@ -42,8 +42,8 @@ namespace PurchasingUP.Modules
         private Panel _pnlLap;
         private Guna2ComboBox _cmbLapJenis;
         private Guna2ComboBox _cmbLapGudang;
-        private DateTimePicker _dtpLapDari;
-        private DateTimePicker _dtpLapSampai;
+        private Guna2DateTimePicker _dtpLapDari;
+        private Guna2DateTimePicker _dtpLapSampai;
         private Guna2TextBox _txtLapCari;
         private DataGridView _dgvLap;
         private Label _lblLapFooter;
@@ -172,30 +172,18 @@ namespace PurchasingUP.Modules
             _cmbXmlGudang.SelectedIndexChanged += (s, e) => LoadXmlList();
             pnlTop.Controls.Add(_cmbXmlGudang);
 
-            _dtpXmlDari = new DateTimePicker
-            {
-                Location = new Point(228, 7),
-                Size = new Size(104, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today.AddMonths(-6)
-            };
+            _dtpXmlDari = UiTheme.CreateDatePicker(228, 4, 112, DateTime.Today.AddMonths(-6), smallFont: true);
             _dtpXmlDari.ValueChanged += (s, e) => LoadXmlList();
             pnlTop.Controls.Add(_dtpXmlDari);
 
-            _dtpXmlSampai = new DateTimePicker
-            {
-                Location = new Point(338, 7),
-                Size = new Size(104, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today
-            };
+            _dtpXmlSampai = UiTheme.CreateDatePicker(346, 4, 112, DateTime.Today, smallFont: true);
             _dtpXmlSampai.ValueChanged += (s, e) => LoadXmlList();
             pnlTop.Controls.Add(_dtpXmlSampai);
 
             _chkBelumExport = new Guna2CheckBox
             {
                 Text = "Belum Export",
-                Location = new Point(452, 12),
+                Location = new Point(468, 12),
                 AutoSize = true,
                 Checked = true,
                 Font = UiTheme.FontSmallBold,
@@ -503,24 +491,16 @@ namespace PurchasingUP.Modules
             _cmbLapGudang.SelectedIndexChanged += (s, e) => LoadLaporanPreview();
             pnlTop.Controls.Add(_cmbLapGudang);
 
-            _dtpLapDari = new DateTimePicker { Location = new Point(232, 5), Size = new Size(104, 32), Format = DateTimePickerFormat.Short, Value = DateTime.Today.AddMonths(-6) };
+            _dtpLapDari = UiTheme.CreateDatePicker(232, 2, 112, DateTime.Today.AddMonths(-6), smallFont: true);
             _dtpLapDari.ValueChanged += (s, e) => LoadLaporanPreview();
             pnlTop.Controls.Add(_dtpLapDari);
 
-            _dtpLapSampai = new DateTimePicker { Location = new Point(342, 5), Size = new Size(104, 32), Format = DateTimePickerFormat.Short, Value = DateTime.Today };
+            _dtpLapSampai = UiTheme.CreateDatePicker(350, 2, 112, DateTime.Today, smallFont: true);
             _dtpLapSampai.ValueChanged += (s, e) => LoadLaporanPreview();
             pnlTop.Controls.Add(_dtpLapSampai);
 
-            _txtLapCari = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontSmall,
-                Location = new Point(452, 2),
-                Size = new Size(170, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "Filter supplier / bagian / barang..."
-            };
+            _txtLapCari = UiTheme.CreateTextBox(468, 2, 165, "Filter supplier / bagian / barang...");
+            _txtLapCari.Font = UiTheme.FontSmall;
             _txtLapCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadLaporanPreview(); } };
             pnlTop.Controls.Add(_txtLapCari);
 

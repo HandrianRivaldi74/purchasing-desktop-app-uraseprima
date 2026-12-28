@@ -28,7 +28,7 @@ namespace PurchasingUP.Forms
 
         private Guna2ComboBox _cmbBtb;
         private Guna2TextBox _txtNoRetur;
-        private DateTimePicker _dtpTanggal;
+        private Guna2DateTimePicker _dtpTanggal;
         private Guna2TextBox _txtAlasan;
         private Guna2CheckBox _chkBukaOp;
 
@@ -53,23 +53,17 @@ namespace PurchasingUP.Forms
             BackColor = UiTheme.Canvas;
             Font = UiTheme.FontBody;
 
-            var pnlHeader = new Panel { Dock = DockStyle.Top, Height = 54, BackColor = UiTheme.NavyDark };
-            pnlHeader.Controls.Add(new Label
-            {
-                Text = "Retur Pembelian ke Supplier",
-                Font = UiTheme.FontPageTitle,
-                ForeColor = Color.White,
-                AutoSize = true,
-                Location = new Point(20, 13)
-            });
+            var pnlHeader = UiTheme.CreateDialogHeader("Retur Pembelian ke Supplier", "Potong Stok Gudang Otomatis");
 
-            var pnlFooter = new Panel { Dock = DockStyle.Bottom, Height = 54, BackColor = UiTheme.CardBg, Padding = new Padding(20, 9, 20, 9) };
+            var pnlFooter = new Panel { Dock = DockStyle.Bottom, Height = 58, BackColor = UiTheme.CardBg, Padding = new Padding(20, 11, 20, 11) };
             pnlFooter.Paint += (s, e) => { using (var p = new Pen(UiTheme.Border)) e.Graphics.DrawLine(p, 0, 0, pnlFooter.Width, 0); };
 
-            var btnBatal = MakeBtn("Batal", UiTheme.TextMuted, 86);
+            var btnBatal = UiTheme.CreateGhostButton("Batal", 90, 36);
+            btnBatal.Dock = DockStyle.Right;
             btnBatal.Click += (s, e) => { DialogResult = DialogResult.Cancel; Close(); };
 
-            var btnSimpanCetak = MakeBtn("Simpan && Cetak", UiTheme.NavyDark, 132);
+            var btnSimpanCetak = UiTheme.CreateSecondaryButton("Simpan && Cetak", 134, 36);
+            btnSimpanCetak.Dock = DockStyle.Right;
             btnSimpanCetak.Click += (s, e) => Simpan(cetak: true);
 
             var btnSimpan = MakeBtn("Simpan Retur", UiTheme.Danger, 122);
@@ -109,17 +103,12 @@ namespace PurchasingUP.Forms
             cardInfo.Controls.Add(_cmbBtb);
 
             cardInfo.Controls.Add(MakeLabel("No. Retur", 402, 8));
-            _txtNoRetur = MakeTextBox(402, 26, 175, "Otomatis");
+            _txtNoRetur = UiTheme.CreateTextBox(402, 26, 175, "Otomatis", readOnly: false, mono: true);
+            _txtNoRetur.FillColor = UiTheme.InputReadOnlyBg;
             cardInfo.Controls.Add(_txtNoRetur);
 
             cardInfo.Controls.Add(MakeLabel("Tanggal", 590, 8));
-            _dtpTanggal = new DateTimePicker
-            {
-                Location = new Point(590, 28),
-                Size = new Size(125, 32),
-                Format = DateTimePickerFormat.Short,
-                Value = DateTime.Today
-            };
+            _dtpTanggal = UiTheme.CreateDatePicker(590, 26, 128, DateTime.Today);
             cardInfo.Controls.Add(_dtpTanggal);
 
             _chkBukaOp = new Guna2CheckBox
@@ -208,17 +197,8 @@ namespace PurchasingUP.Forms
                 Location = new Point(0, 4)
             });
 
-            var btnHapus = new Guna2Button
-            {
-                Text = "Hapus",
-                Size = new Size(76, 28),
-                BorderRadius = 5,
-                FillColor = UiTheme.TextMuted,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnHapus = UiTheme.CreateDangerSoftButton("Hapus Baris", 96, 30);
+            btnHapus.Dock = DockStyle.Right;
             btnHapus.Click += (s, e) =>
             {
                 if (_dgvReturItems.CurrentRow == null) return;
@@ -229,8 +209,9 @@ namespace PurchasingUP.Forms
 
             _dgvReturItems = new DataGridView { Dock = DockStyle.Fill };
             UiTheme.StyleDataGridView(_dgvReturItems);
-            _dgvReturItems.ColumnHeadersHeight = 30;
-            _dgvReturItems.RowTemplate.Height = 28;
+            _dgvReturItems.ColumnHeadersHeight = 32;
+            _dgvReturItems.RowTemplate.Height = 30;
+            UiTheme.AttachEmptyState(_dgvReturItems, () => "Belum ada item retur — pilih barang dari BTB di atas lalu klik + Retur Item.");
 
             cardList.Controls.Add(_dgvReturItems);
             cardList.Controls.Add(pnlListTop);
@@ -241,6 +222,7 @@ namespace PurchasingUP.Forms
             Controls.Add(pnlHeader);
             Controls.Add(pnlFooter);
             pnlMain.BringToFront();
+            UiTheme.PolishInputControls(this);
         }
 
         private static Guna2Button MakeBtn(string text, Color fill, int width)
