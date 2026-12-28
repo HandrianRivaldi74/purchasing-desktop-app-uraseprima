@@ -548,6 +548,90 @@ namespace PurchasingUP.Core
             btn.TextOffset = new Point(2, 0);
         }
 
+        public static void AttachComboTextPicker(Guna2TextBox tb, IList<string> items, Action<string> onSelected = null, string emptyHint = "Belum ada data — ketik langsung untuk menambah")
+        {
+            if (tb == null) return;
+
+            var autoSrc = new AutoCompleteStringCollection();
+            if (items != null)
+            {
+                foreach (var it in items)
+                    if (!string.IsNullOrWhiteSpace(it)) autoSrc.Add(it.Trim());
+            }
+
+            tb.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            tb.AutoCompleteSource = AutoCompleteSource.CustomSource;
+            tb.AutoCompleteCustomSource = autoSrc;
+
+            tb.IconRight = UiIcons.Get(UiIcon.ChevronDown, TextMuted, 14);
+            tb.IconRightSize = new Size(14, 14);
+            tb.IconRightOffset = new Point(4, 0);
+            tb.IconRightCursor = Cursors.Hand;
+
+            tb.IconRightClick += (s, e) =>
+            {
+                var menu = new ContextMenuStrip
+                {
+                    Font = FontBody,
+                    BackColor = Color.White,
+                    ShowImageMargin = false,
+                    MaximumSize = new Size(Math.Max(260, tb.Width + 40), 280)
+                };
+
+                string kw = (tb.Text ?? string.Empty).Trim();
+                int added = 0;
+                if (items != null)
+                {
+                    foreach (var it in items)
+                    {
+                        if (string.IsNullOrWhiteSpace(it)) continue;
+                        if (!string.IsNullOrEmpty(kw) && it.IndexOf(kw, StringComparison.OrdinalIgnoreCase) < 0)
+                            continue;
+
+                        string val = it.Trim();
+                        var mi = new ToolStripMenuItem(val) { ForeColor = TextPrimary };
+                        mi.Click += (ms, me) =>
+                        {
+                            tb.Text = val;
+                            tb.SelectionStart = val.Length;
+                            onSelected?.Invoke(val);
+                        };
+                        menu.Items.Add(mi);
+                        added++;
+                        if (added >= 30) break;
+                    }
+                }
+
+                // Jika filter teks tidak cocok dengan daftar, tampilkan semua agar user tetap bisa pilih
+                if (added == 0 && items != null && items.Count > 0 && !string.IsNullOrEmpty(kw))
+                {
+                    foreach (var it in items)
+                    {
+                        if (string.IsNullOrWhiteSpace(it)) continue;
+                        string val = it.Trim();
+                        var mi = new ToolStripMenuItem(val) { ForeColor = TextPrimary };
+                        mi.Click += (ms, me) =>
+                        {
+                            tb.Text = val;
+                            tb.SelectionStart = val.Length;
+                            onSelected?.Invoke(val);
+                        };
+                        menu.Items.Add(mi);
+                        added++;
+                        if (added >= 30) break;
+                    }
+                }
+
+                if (added == 0)
+                {
+                    var emptyItem = new ToolStripMenuItem(emptyHint) { Enabled = false, ForeColor = TextMuted };
+                    menu.Items.Add(emptyItem);
+                }
+
+                menu.Show(tb, new Point(0, tb.Height + 2));
+            };
+        }
+
         public static void AttachEmptyState(DataGridView dgv, Func<string> messageProvider)
         {
             if (dgv == null || messageProvider == null) return;

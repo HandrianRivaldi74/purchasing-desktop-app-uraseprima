@@ -31,6 +31,63 @@ namespace PurchasingUP.Repositories
             return DbHelper.Query(sql);
         }
 
+        public List<string> GetDaftarNamaSupplierUntukAutocomplete()
+        {
+            var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var list = new List<string>();
+
+            void AddFromQuery(string sql)
+            {
+                try
+                {
+                    var dt = DbHelper.Query(sql);
+                    foreach (DataRow r in dt.Rows)
+                    {
+                        string nama = r[0]?.ToString().Trim();
+                        if (!string.IsNullOrWhiteSpace(nama) && nama != "-" && set.Add(nama))
+                            list.Add(nama);
+                    }
+                }
+                catch { }
+            }
+
+            AddFromQuery("SELECT nama_supplier FROM pur_supplier WHERE aktif = 1 ORDER BY nama_supplier ASC;");
+            AddFromQuery("SELECT DISTINCT nama_supplier FROM pur_op WHERE nama_supplier IS NOT NULL AND TRIM(nama_supplier) <> '' ORDER BY nama_supplier ASC;");
+            AddFromQuery("SELECT DISTINCT nama_supplier FROM `gudang`.`go_barang_masuk` WHERE nama_supplier IS NOT NULL AND TRIM(nama_supplier) <> '' ORDER BY nama_supplier ASC;");
+            AddFromQuery("SELECT DISTINCT nama_supplier FROM `gudang`.`barang_masuk` WHERE nama_supplier IS NOT NULL AND TRIM(nama_supplier) <> '' ORDER BY nama_supplier ASC;");
+
+            list.Sort(StringComparer.OrdinalIgnoreCase);
+            return list;
+        }
+
+        /// <summary>
+        /// Mencari id_supplier berdasarkan nama (case-insensitive); jika belum terdaftar di pur_supplier,
+        /// otomatis mendaftarkannya agar langsung tersedia di Master Supplier & autocomplete berikutnya.
+        /// </summary>
+        public int EnsureExistsByName(string namaSupplier, string terminDefault = "C.O.D", string mataUang = "IDR")
+        {
+            if (string.IsNullOrWhiteSpace(namaSupplier))
+                throw new ArgumentException("Nama supplier wajib diisi.", nameof(namaSupplier));
+
+            string clean = namaSupplier.Trim();
+            var existing = DbHelper.ExecuteScalar(
+                "SELECT id_supplier FROM pur_supplier WHERE UPPER(TRIM(nama_supplier)) = UPPER(@nama) LIMIT 1;",
+                new MySqlParameter("@nama", clean));
+
+            if (existing != null && existing != DBNull.Value)
+                return Convert.ToInt32(existing);
+
+            string kode = GenerateNextKode();
+            return Save(new SupplierModel
+            {
+                KodeSupplier = kode,
+                NamaSupplier = clean,
+                TerminDefault = string.IsNullOrWhiteSpace(terminDefault) ? "C.O.D" : terminDefault.Trim(),
+                MataUang = string.IsNullOrWhiteSpace(mataUang) ? "IDR" : mataUang.Trim().ToUpperInvariant(),
+                Aktif = true
+            }, null);
+        }
+
         public SupplierModel GetById(int idSupplier)
         {
             const string sql = @"

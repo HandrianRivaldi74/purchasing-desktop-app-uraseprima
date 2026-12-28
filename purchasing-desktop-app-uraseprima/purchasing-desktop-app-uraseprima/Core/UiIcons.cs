@@ -33,7 +33,8 @@ namespace PurchasingUP.Core
         Excel,
         Xml,
         Save,
-        Pdf
+        Pdf,
+        ChevronDown
     }
 
     /// <summary>
@@ -254,6 +255,10 @@ namespace PurchasingUP.Core
                     DrawRoundRect(g, p, 3 * s, 1.8f * s, 10 * s, 12.4f * s, 1.5f * s);
                     g.DrawLine(p, 5.5f * s, 8.2f * s, 10.5f * s, 8.2f * s);
                     g.DrawLine(p, 5.5f * s, 11.0f * s, 9.5f * s, 11.0f * s);
+                    break;
+
+                case UiIcon.ChevronDown:
+                    g.DrawLines(p, new[] { new PointF(4.0f * s, 6.2f * s), new PointF(8.0f * s, 10.2f * s), new PointF(12.0f * s, 6.2f * s) });
                     break;
             }
         }

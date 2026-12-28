@@ -29,7 +29,7 @@ namespace PurchasingUP.Forms
         private Guna2TextBox _txtNoBtb;
         private Guna2DateTimePicker _dtpTanggal;
         private Guna2ComboBox _cmbOpAktif;
-        private Guna2ComboBox _cmbSupplier;
+        private Guna2TextBox _txtSupplier;
         private Guna2TextBox _txtSuratJalan;
         private Guna2TextBox _txtPenerima;
         private Guna2TextBox _txtCatatan;
@@ -193,18 +193,8 @@ namespace PurchasingUP.Forms
 
             // Baris 2 Header
             cardInfo.Controls.Add(MakeLabel("Supplier *", 14, 68));
-            _cmbSupplier = new Guna2ComboBox
-            {
-                Location = new Point(14, 86),
-                Size = new Size(292, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDown,
-                AutoCompleteSource = AutoCompleteSource.ListItems,
-                AutoCompleteMode = AutoCompleteMode.SuggestAppend,
-                Font = UiTheme.FontBody
-            };
-            cardInfo.Controls.Add(_cmbSupplier);
+            _txtSupplier = UiTheme.CreateTextBox(14, 86, 292, "Ketik nama supplier atau klik ▾...");
+            cardInfo.Controls.Add(_txtSupplier);
 
             cardInfo.Controls.Add(MakeLabel("Penerima", 316, 68));
             _txtPenerima = MakeTextBox(316, 86, 175, "Nama penerima");
@@ -426,12 +416,9 @@ namespace PurchasingUP.Forms
         {
             try
             {
-                var dt = _suppRepo.GetAllDataTable();
-                var view = new DataView(dt) { RowFilter = "aktif = 1" };
-                _cmbSupplier.DataSource = view;
-                _cmbSupplier.DisplayMember = "nama_supplier";
-                _cmbSupplier.ValueMember = "id_supplier";
-                _cmbSupplier.SelectedIndex = -1;
+                var suggestions = _suppRepo.GetDaftarNamaSupplierUntukAutocomplete();
+                UiTheme.AttachComboTextPicker(_txtSupplier, suggestions, null,
+                    "Belum ada supplier di master — ketik langsung nama supplier baru");
             }
             catch { }
         }
@@ -512,10 +499,7 @@ namespace PurchasingUP.Forms
                 if (idx >= 0 && idx < _dtOpAktif.Rows.Count)
                 {
                     var rOp = _dtOpAktif.Rows[idx];
-                    if (rOp["id_supplier"] != DBNull.Value)
-                        _cmbSupplier.SelectedValue = Convert.ToInt32(rOp["id_supplier"]);
-                    else
-                        _cmbSupplier.Text = rOp["nama_supplier"]?.ToString() ?? "";
+                    _txtSupplier.Text = rOp["nama_supplier"]?.ToString() ?? "";
                 }
 
                 _lblSourceTitle.Text = $"Item OP {noOp} yang Belum Diterima (klik baris untuk terima parsial/penuh)";
@@ -817,11 +801,11 @@ namespace PurchasingUP.Forms
                 return;
             }
 
-            string namaSupp = _cmbSupplier.Text.Trim();
+            string namaSupp = _txtSupplier.Text.Trim();
             if (string.IsNullOrWhiteSpace(namaSupp))
             {
                 MessageBox.Show("Supplier wajib diisi.", "Validasi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                _cmbSupplier.Focus();
+                _txtSupplier.Focus();
                 return;
             }
 
@@ -832,8 +816,11 @@ namespace PurchasingUP.Forms
             }
 
             int? idSupp = null;
-            if (_cmbSupplier.SelectedItem is DataRowView drv && drv["id_supplier"] != DBNull.Value)
-                idSupp = Convert.ToInt32(drv["id_supplier"]);
+            try
+            {
+                idSupp = _suppRepo.EnsureExistsByName(namaSupp);
+            }
+            catch { }
 
             Cursor = Cursors.WaitCursor;
             try

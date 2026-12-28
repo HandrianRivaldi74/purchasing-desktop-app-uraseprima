@@ -27,7 +27,7 @@ namespace PurchasingUP.Forms
 
         public string CreatedNoOp { get; private set; }
 
-        private Guna2ComboBox _cmbSupplier;
+        private Guna2TextBox _txtSupplier;
         private Guna2TextBox _txtNoOp;
         private Guna2TextBox _txtNoAntrian;
         private Guna2DateTimePicker _dtpTglOp;
@@ -135,19 +135,9 @@ namespace PurchasingUP.Forms
             cardInfo.Margin = new Padding(0, 0, 0, 10);
 
             cardInfo.Controls.Add(MakeLabel("Supplier *", 14, 8));
-            _cmbSupplier = new Guna2ComboBox
-            {
-                Location = new Point(14, 26),
-                Size = new Size(280, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDown,
-                AutoCompleteSource = AutoCompleteSource.ListItems,
-                AutoCompleteMode = AutoCompleteMode.SuggestAppend,
-                Font = UiTheme.FontBody
-            };
-            _cmbSupplier.SelectedIndexChanged += CmbSupplier_SelectedIndexChanged;
-            cardInfo.Controls.Add(_cmbSupplier);
+            _txtSupplier = UiTheme.CreateTextBox(14, 26, 280, "Ketik nama supplier atau klik ▾...");
+            _txtSupplier.Leave += (s, e) => ApplySupplierDefaults(_txtSupplier.Text.Trim());
+            cardInfo.Controls.Add(_txtSupplier);
 
             cardInfo.Controls.Add(MakeLabel("No. OP", 306, 8));
             _txtNoOp = UiTheme.CreateTextBox(306, 26, 170, "Otomatis", readOnly: false, mono: true);
@@ -311,22 +301,25 @@ namespace PurchasingUP.Forms
             try
             {
                 _dtSuppliers = _suppRepo.GetAllDataTable();
-                var activeView = new DataView(_dtSuppliers) { RowFilter = "aktif = 1" };
-                _cmbSupplier.DataSource = activeView;
-                _cmbSupplier.DisplayMember = "nama_supplier";
-                _cmbSupplier.ValueMember = "id_supplier";
-                _cmbSupplier.SelectedIndex = -1;
+                var suggestions = _suppRepo.GetDaftarNamaSupplierUntukAutocomplete();
+                UiTheme.AttachComboTextPicker(_txtSupplier, suggestions, ApplySupplierDefaults,
+                    "Belum ada supplier di master — ketik langsung nama supplier baru");
             }
             catch { }
         }
 
-        private void CmbSupplier_SelectedIndexChanged(object sender, EventArgs e)
+        private void ApplySupplierDefaults(string namaSupplier)
         {
-            if (_cmbSupplier.SelectedItem is DataRowView drv)
+            if (_dtSuppliers == null || string.IsNullOrWhiteSpace(namaSupplier)) return;
+            foreach (DataRow r in _dtSuppliers.Rows)
             {
-                _txtTermin.Text = drv["termin_default"]?.ToString() ?? "C.O.D";
-                var curr = drv["mata_uang"]?.ToString() ?? "IDR";
-                if (_cmbMataUang.Items.Contains(curr)) _cmbMataUang.SelectedItem = curr;
+                if (string.Equals(r["nama_supplier"]?.ToString().Trim(), namaSupplier.Trim(), StringComparison.OrdinalIgnoreCase))
+                {
+                    _txtTermin.Text = r["termin_default"]?.ToString() ?? "C.O.D";
+                    var curr = r["mata_uang"]?.ToString() ?? "IDR";
+                    if (_cmbMataUang.Items.Contains(curr)) _cmbMataUang.SelectedItem = curr;
+                    break;
+                }
             }
         }
 
@@ -529,11 +522,11 @@ namespace PurchasingUP.Forms
 
         private void SimpanOp(bool cetak)
         {
-            string namaSupp = _cmbSupplier.Text.Trim();
+            string namaSupp = _txtSupplier.Text.Trim();
             if (string.IsNullOrWhiteSpace(namaSupp))
             {
                 MessageBox.Show("Pilih atau ketik nama supplier terlebih dahulu.", "Validasi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                _cmbSupplier.Focus();
+                _txtSupplier.Focus();
                 return;
             }
 
@@ -543,9 +536,14 @@ namespace PurchasingUP.Forms
                 return;
             }
 
+            string terminVal = string.IsNullOrWhiteSpace(_txtTermin.Text) ? "C.O.D" : _txtTermin.Text.Trim();
+            string currVal = _cmbMataUang.SelectedItem?.ToString() ?? "IDR";
             int? idSupp = null;
-            if (_cmbSupplier.SelectedItem is DataRowView drv && drv["id_supplier"] != DBNull.Value)
-                idSupp = Convert.ToInt32(drv["id_supplier"]);
+            try
+            {
+                idSupp = _suppRepo.EnsureExistsByName(namaSupp, terminVal, currVal);
+            }
+            catch { }
 
             try
             {
@@ -557,8 +555,8 @@ namespace PurchasingUP.Forms
                     EstimasiDatang = _dtpEstimasi.Value.Date,
                     IdSupplier = idSupp,
                     NamaSupplier = namaSupp,
-                    MataUang = _cmbMataUang.SelectedItem?.ToString() ?? "IDR",
-                    Termin = string.IsNullOrWhiteSpace(_txtTermin.Text) ? "C.O.D" : _txtTermin.Text.Trim(),
+                    MataUang = currVal,
+                    Termin = terminVal,
                     DibuatOleh = UserSession.NamaLengkap,
                     Keterangan = _txtCatatan.Text.Trim(),
                     Details = _opItems
