@@ -6,6 +6,7 @@ using System.Drawing.Text;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using System.Windows.Forms;
 using Guna.UI2.WinForms;
 
@@ -396,6 +397,13 @@ namespace PurchasingUP.Core
                 FocusedColor = NavyDark,
                 FocusedState = { BorderColor = NavyDark },
                 HoverState = { BorderColor = ColorTranslator.FromHtml("#94A3B8") },
+                ItemsAppearance =
+                {
+                    BackColor = Color.White,
+                    ForeColor = TextPrimary,
+                    SelectedBackColor = RowSelect,
+                    SelectedForeColor = NavyDark
+                },
                 ItemHeight = 28,
                 DropDownStyle = editable ? ComboBoxStyle.DropDown : ComboBoxStyle.DropDownList,
                 Font = smallFont ? FontSmall : FontBody
@@ -405,7 +413,31 @@ namespace PurchasingUP.Core
                 cmb.AutoCompleteSource = AutoCompleteSource.ListItems;
                 cmb.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
             }
+            AttachAutoDropDownWidth(cmb);
             return cmb;
+        }
+
+        private static readonly ConditionalWeakTable<Guna2ComboBox, object> AutoDropDownBound = new ConditionalWeakTable<Guna2ComboBox, object>();
+
+        public static void AttachAutoDropDownWidth(Guna2ComboBox cb)
+        {
+            if (cb == null || AutoDropDownBound.TryGetValue(cb, out _)) return;
+            AutoDropDownBound.Add(cb, new object());
+            cb.DropDown += (s, e) =>
+            {
+                try
+                {
+                    int maxW = Math.Max(cb.Width, 140);
+                    foreach (var item in cb.Items)
+                    {
+                        string text = cb.GetItemText(item) ?? string.Empty;
+                        int w = TextRenderer.MeasureText(text, cb.Font).Width + 56;
+                        if (w > maxW) maxW = w;
+                    }
+                    cb.DropDownWidth = Math.Min(maxW, 440);
+                }
+                catch { }
+            };
         }
 
         public static Guna2DateTimePicker CreateDatePicker(int x, int y, int width, DateTime value, bool smallFont = false)
@@ -728,6 +760,11 @@ namespace PurchasingUP.Core
                     cb.BorderColor = InputBorder;
                     cb.FocusedColor = NavyDark;
                     cb.ItemHeight = 28;
+                    cb.ItemsAppearance.BackColor = Color.White;
+                    cb.ItemsAppearance.ForeColor = TextPrimary;
+                    cb.ItemsAppearance.SelectedBackColor = RowSelect;
+                    cb.ItemsAppearance.SelectedForeColor = NavyDark;
+                    AttachAutoDropDownWidth(cb);
                 }
                 if (ctrl.HasChildren)
                     PolishInputControls(ctrl);

@@ -75,7 +75,7 @@ namespace PurchasingUP.Modules
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 48 };
             _txtSearch = UiTheme.CreateSearchBox(0, 4, 240, "Cari supplier...", _ => ApplyFilter(), debounceMs: 180);
 
-            _cmbFilterStatus = UiTheme.CreateComboBox(248, 4, 108, editable: false, smallFont: true);
+            _cmbFilterStatus = UiTheme.CreateComboBox(248, 4, 122, editable: false, smallFont: true);
             _cmbFilterStatus.Items.AddRange(new object[] { "SEMUA", "AKTIF", "NONAKTIF" });
             _cmbFilterStatus.SelectedIndex = 0;
             _cmbFilterStatus.SelectedIndexChanged += (s, e) => ApplyFilter();

@@ -53,17 +53,17 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
-            _cmbGudang = UiTheme.CreateComboBox(0, 2, 108, editable: false, smallFont: true);
+            _cmbGudang = UiTheme.CreateComboBox(0, 2, 96, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _cmbStatus = UiTheme.CreateComboBox(114, 2, 114, editable: false, smallFont: true);
+            _cmbStatus = UiTheme.CreateComboBox(102, 2, 134, editable: false, smallFont: true);
             _cmbStatus.Items.AddRange(new object[] { "AKTIF", "SEMUA", "DIPESAN", "PARSIAL", "SELESAI", "DIBATALKAN" });
             _cmbStatus.SelectedIndex = 0;
             _cmbStatus.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbStatus);
 
-            _txtCari = UiTheme.CreateSearchBox(234, 2, 240, "Cari No. OP, Antrian, Supplier...", _ => LoadList());
+            _txtCari = UiTheme.CreateSearchBox(242, 2, 190, "Cari No. OP, Antrian, Supplier...", _ => LoadList());
             pnlTool.Controls.Add(_txtCari);
 
             var flwActions = new FlowLayoutPanel

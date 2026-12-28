@@ -57,13 +57,13 @@ namespace PurchasingUP.Modules
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _cmbStatus = UiTheme.CreateComboBox(98, 2, 98, editable: false, smallFont: true);
+            _cmbStatus = UiTheme.CreateComboBox(98, 2, 134, editable: false, smallFont: true);
             _cmbStatus.Items.AddRange(new object[] { "AKTIF", "SEMUA", "DIAJUKAN", "DIREVIEW", "DIPESAN", "PARSIAL", "SELESAI", "DIBATALKAN" });
             _cmbStatus.SelectedIndex = 0;
             _cmbStatus.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbStatus);
 
-            _txtCari = UiTheme.CreateSearchBox(202, 2, 185, "Cari PP, barang...", _ => LoadList());
+            _txtCari = UiTheme.CreateSearchBox(238, 2, 180, "Cari PP, barang...", _ => LoadList());
             pnlTool.Controls.Add(_txtCari);
 
             // Tombol aksi kanan — hierarki elegan: 1 Primary + 1 Secondary + Utility Outline + Soft Danger

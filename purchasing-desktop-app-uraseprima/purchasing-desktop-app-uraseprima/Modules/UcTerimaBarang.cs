@@ -61,25 +61,25 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
-            _dtpDari = UiTheme.CreateDatePicker(0, 2, 108, DateTime.Today.AddMonths(-6), smallFont: true);
+            _dtpDari = UiTheme.CreateDatePicker(0, 2, 104, DateTime.Today.AddMonths(-6), smallFont: true);
             _dtpDari.ValueChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_dtpDari);
 
-            _dtpSampai = UiTheme.CreateDatePicker(114, 2, 108, DateTime.Today, smallFont: true);
+            _dtpSampai = UiTheme.CreateDatePicker(110, 2, 104, DateTime.Today, smallFont: true);
             _dtpSampai.ValueChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_dtpSampai);
 
-            _cmbGudang = UiTheme.CreateComboBox(228, 2, 86, editable: false, smallFont: true);
+            _cmbGudang = UiTheme.CreateComboBox(220, 2, 86, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbGudang);
 
-            _cmbSumber = UiTheme.CreateComboBox(320, 2, 108, editable: false, smallFont: true);
+            _cmbSumber = UiTheme.CreateComboBox(312, 2, 142, editable: false, smallFont: true);
             _cmbSumber.Items.AddRange(new object[] { "SEMUA", "PURCHASING", "APLIKASI GUDANG" });
             _cmbSumber.SelectedIndex = 0;
             _cmbSumber.SelectedIndexChanged += (s, e) => LoadList();
             pnlTool.Controls.Add(_cmbSumber);
 
-            _txtCari = UiTheme.CreateSearchBox(434, 2, 130, "Cari BTB, OP...", _ => LoadList());
+            _txtCari = UiTheme.CreateSearchBox(460, 2, 126, "Cari BTB, OP...", _ => LoadList());
             pnlTool.Controls.Add(_txtCari);
 
             // Tombol aksi kanan — hierarki elegan
