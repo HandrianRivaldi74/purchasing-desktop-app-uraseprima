@@ -507,5 +507,120 @@ namespace PurchasingUP.Repositories
                 }
             }
         }
+
+        /// <summary>
+        /// Mengubah cepat data header OP (Supplier, Antrian, Estimasi Datang, Mata Uang, Termin, Catatan)
+        /// beserta Harga Satuan & Diskon item tanpa membatalkan OP.
+        /// </summary>
+        public void UpdateHeaderDanHarga(OpHeaderModel header)
+        {
+            if (header == null || string.IsNullOrWhiteSpace(header.NoOp))
+                throw new ArgumentException("Nomor OP tidak valid.");
+            if (string.IsNullOrWhiteSpace(header.NamaSupplier))
+                throw new InvalidOperationException("Nama supplier wajib diisi.");
+
+            using (var conn = DbHelper.CreateConnection())
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        var stObj = DbHelper.ExecuteScalar(conn, tx,
+                            "SELECT status FROM pur_op WHERE no_op = @no LIMIT 1;",
+                            new MySqlParameter("@no", header.NoOp.Trim()));
+
+                        string st = stObj?.ToString() ?? "";
+                        if (st == "SELESAI" || st == "DIBATALKAN")
+                            throw new InvalidOperationException($"OP berstatus {st} tidak dapat diubah.");
+
+                        DbHelper.Execute(conn, tx, @"
+                            UPDATE pur_op
+                            SET no_antrian = @antrian,
+                                estimasi_datang = @est,
+                                id_supplier = @idSupp,
+                                nama_supplier = @namaSupp,
+                                mata_uang = @curr,
+                                termin = @termin,
+                                keterangan = @ket,
+                                updated_at = NOW()
+                            WHERE no_op = @no;",
+                            new MySqlParameter("@antrian", string.IsNullOrWhiteSpace(header.NoAntrian) ? (object)DBNull.Value : header.NoAntrian.Trim()),
+                            new MySqlParameter("@est", header.EstimasiDatang.HasValue ? (object)header.EstimasiDatang.Value.Date : DBNull.Value),
+                            new MySqlParameter("@idSupp", header.IdSupplier.HasValue ? (object)header.IdSupplier.Value : DBNull.Value),
+                            new MySqlParameter("@namaSupp", header.NamaSupplier.Trim()),
+                            new MySqlParameter("@curr", string.IsNullOrWhiteSpace(header.MataUang) ? "IDR" : header.MataUang.Trim().ToUpperInvariant()),
+                            new MySqlParameter("@termin", string.IsNullOrWhiteSpace(header.Termin) ? "C.O.D" : header.Termin.Trim()),
+                            new MySqlParameter("@ket", string.IsNullOrWhiteSpace(header.Keterangan) ? (object)DBNull.Value : header.Keterangan.Trim()),
+                            new MySqlParameter("@no", header.NoOp.Trim()));
+
+                        if (header.Details != null)
+                        {
+                            foreach (var d in header.Details)
+                            {
+                                if (d.IdOpDetail <= 0) continue;
+                                DbHelper.Execute(conn, tx, @"
+                                    UPDATE pur_op_detail
+                                    SET harga_satuan = @harga,
+                                        diskon_persen = @diskon
+                                    WHERE id_op_detail = @id;",
+                                    new MySqlParameter("@harga", Math.Max(0m, d.HargaSatuan)),
+                                    new MySqlParameter("@diskon", Math.Max(0m, Math.Min(100m, d.DiskonPersen))),
+                                    new MySqlParameter("@id", d.IdOpDetail));
+                            }
+                        }
+
+                        // Sinkronkan perubahan supplier/antrian/estimasi ke mirror Gudang Obat & Engineering (sip3)
+                        var cfgObat = _gudangRepo.GetByKode("OBAT");
+                        string dbObat = cfgObat != null && !string.IsNullOrWhiteSpace(cfgObat.DbName) ? cfgObat.DbName.Trim() : "gudang";
+
+                        try
+                        {
+                            DbHelper.Execute(conn, tx, $@"
+                                UPDATE `{dbObat}`.`go_pengajuan_barang`
+                                SET no_antrian = @antrian,
+                                    nama_supplier = @supp
+                                WHERE no_op = @noOp;",
+                                new MySqlParameter("@antrian", string.IsNullOrWhiteSpace(header.NoAntrian) ? (object)DBNull.Value : header.NoAntrian.Trim()),
+                                new MySqlParameter("@supp", header.NamaSupplier.Trim()),
+                                new MySqlParameter("@noOp", header.NoOp.Trim()));
+                        }
+                        catch { }
+
+                        try
+                        {
+                            DbHelper.Execute(conn, tx, @"
+                                UPDATE `sip3`.`pembelian`
+                                SET kd_antrian = @antrian
+                                WHERE no_po = @noOp;",
+                                new MySqlParameter("@antrian", string.IsNullOrWhiteSpace(header.NoAntrian) ? (object)DBNull.Value : header.NoAntrian.Trim()),
+                                new MySqlParameter("@noOp", header.NoOp.Trim()));
+
+                            if (header.EstimasiDatang.HasValue)
+                            {
+                                DbHelper.Execute(conn, tx, @"
+                                    UPDATE `sip3`.`barang_dibeli`
+                                    SET estimasi = @est
+                                    WHERE no_po = @noOp;",
+                                    new MySqlParameter("@est", header.EstimasiDatang.Value.Date),
+                                    new MySqlParameter("@noOp", header.NoOp.Trim()));
+                            }
+                        }
+                        catch { }
+
+                        AuditService.Log("EDIT_OP", header.AsalGudang, header.NoOp,
+                            $"Ubah OP {header.NoOp} (Supplier: {header.NamaSupplier.Trim()}, Est: {(header.EstimasiDatang.HasValue ? header.EstimasiDatang.Value.ToString("dd/MM/yyyy") : "-")})",
+                            conn, tx);
+
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
     }
 }

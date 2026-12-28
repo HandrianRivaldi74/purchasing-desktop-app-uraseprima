@@ -43,7 +43,8 @@ namespace PurchasingUP.Forms
         private Guna2TextBox _txtKode;
         private Guna2TextBox _txtNama;
         private Guna2TextBox _txtQty;
-        private Guna2ComboBox _cmbSatuanPakai;
+        private Guna2TextBox _txtSatuanPakai;
+        private readonly List<string> _satuanOptions = new List<string> { "PCS", "UNIT", "KG", "LITER", "BOX", "ROLL", "SET", "METER" };
         private Label _lblTotalDasar;
         private Guna2TextBox _txtSpek;
         private Guna2TextBox _txtKetItem;
@@ -68,6 +69,7 @@ namespace PurchasingUP.Forms
             MinimumSize = new Size(980, 680);
             BackColor = UiTheme.Canvas;
             Font = UiTheme.FontBody;
+            UiTheme.ApplyFormIcon(this);
 
             // Header bar elegan dengan garis aksen emerald
             var pnlHeader = UiTheme.CreateDialogHeader("Buat Pengajuan Pembelian (PP)", "PT. Urase Prima · Pengadaan");
@@ -291,10 +293,11 @@ namespace PurchasingUP.Forms
             cardAdd.Controls.Add(_txtQty);
 
             cardAdd.Controls.Add(UiTheme.CreateFieldLabel("Satuan", 118, 105));
-            _cmbSatuanPakai = UiTheme.CreateComboBox(118, 124, 134, editable: true);
-            _cmbSatuanPakai.SelectedIndexChanged += (s, e) => UpdateTotalDasarPreview();
-            _cmbSatuanPakai.TextChanged += (s, e) => UpdateTotalDasarPreview();
-            cardAdd.Controls.Add(_cmbSatuanPakai);
+            _txtSatuanPakai = UiTheme.CreateTextBox(118, 124, 134, "PCS / KG");
+            _txtSatuanPakai.Text = "PCS";
+            _txtSatuanPakai.TextChanged += (s, e) => UpdateTotalDasarPreview();
+            UiTheme.AttachComboTextPicker(_txtSatuanPakai, () => _satuanOptions, _ => UpdateTotalDasarPreview());
+            cardAdd.Controls.Add(_txtSatuanPakai);
 
             cardAdd.Controls.Add(UiTheme.CreateFieldLabel("Spesifikasi / Mesin", 262, 105));
             _txtSpek = UiTheme.CreateTextBox(262, 124, 222, "Merk, tipe, atau mesin");
@@ -476,15 +479,19 @@ namespace PurchasingUP.Forms
             _txtNama.Text = r.Cells["nama_barang"].Value?.ToString() ?? "";
             _txtSpek.Text = r.Cells["mesin_bagian"].Value?.ToString() ?? "";
 
-            _cmbSatuanPakai.Items.Clear();
-            _cmbSatuanPakai.Items.Add(_selSatuanDasar);
+            _satuanOptions.Clear();
+            _satuanOptions.Add(_selSatuanDasar);
             if (!string.IsNullOrWhiteSpace(_selSatuanKemasan) &&
                 !string.Equals(_selSatuanKemasan, _selSatuanDasar, StringComparison.OrdinalIgnoreCase) &&
                 _selQtyPerKemasan > 1m)
             {
-                _cmbSatuanPakai.Items.Add($"{_selSatuanKemasan} ({_selQtyPerKemasan:#,##0.##} {_selSatuanDasar})");
+                _satuanOptions.Add($"{_selSatuanKemasan} ({_selQtyPerKemasan:#,##0.##} {_selSatuanDasar})");
             }
-            _cmbSatuanPakai.SelectedIndex = 0;
+            foreach (var defSat in new[] { "PCS", "UNIT", "KG", "LITER", "BOX", "ROLL", "SET", "METER" })
+                if (!_satuanOptions.Contains(defSat)) _satuanOptions.Add(defSat);
+
+            UiTheme.RefreshComboTextPickerSource(_txtSatuanPakai, _satuanOptions);
+            _txtSatuanPakai.Text = _selSatuanDasar;
 
             _txtQty.Focus();
             _txtQty.SelectAll();
@@ -492,7 +499,7 @@ namespace PurchasingUP.Forms
 
         private decimal GetSelectedKonversi(out string satuanInputClean)
         {
-            string selected = _cmbSatuanPakai.Text.Trim();
+            string selected = _txtSatuanPakai.Text.Trim();
             if (!string.IsNullOrWhiteSpace(_selSatuanKemasan) &&
                 _selQtyPerKemasan > 1m &&
                 selected.StartsWith(_selSatuanKemasan, StringComparison.OrdinalIgnoreCase) &&
@@ -583,8 +590,10 @@ namespace PurchasingUP.Forms
             _txtQty.Text = "";
             _txtSpek.Text = "";
             _txtKetItem.Text = "";
-            _cmbSatuanPakai.Items.Clear();
-            _cmbSatuanPakai.Text = "PCS";
+            _satuanOptions.Clear();
+            _satuanOptions.AddRange(new[] { "PCS", "UNIT", "KG", "LITER", "BOX", "ROLL", "SET", "METER" });
+            UiTheme.RefreshComboTextPickerSource(_txtSatuanPakai, _satuanOptions);
+            _txtSatuanPakai.Text = "PCS";
             _lblTotalDasar.Text = "";
         }
 

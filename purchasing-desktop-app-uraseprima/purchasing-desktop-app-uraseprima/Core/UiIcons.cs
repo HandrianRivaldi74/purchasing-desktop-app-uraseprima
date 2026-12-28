@@ -34,7 +34,8 @@ namespace PurchasingUP.Core
         Xml,
         Save,
         Pdf,
-        ChevronDown
+        ChevronDown,
+        Edit
     }
 
     /// <summary>
@@ -259,6 +260,18 @@ namespace PurchasingUP.Core
 
                 case UiIcon.ChevronDown:
                     g.DrawLines(p, new[] { new PointF(4.0f * s, 6.2f * s), new PointF(8.0f * s, 10.2f * s), new PointF(12.0f * s, 6.2f * s) });
+                    break;
+
+                case UiIcon.Edit:
+                    g.DrawPolygon(p, new[]
+                    {
+                        new PointF(10.8f * s, 2.4f * s),
+                        new PointF(13.6f * s, 5.2f * s),
+                        new PointF(5.8f * s, 13.0f * s),
+                        new PointF(2.6f * s, 13.4f * s),
+                        new PointF(3.0f * s, 10.2f * s)
+                    });
+                    g.DrawLine(p, 9.0f * s, 4.2f * s, 11.8f * s, 7.0f * s);
                     break;
             }
         }

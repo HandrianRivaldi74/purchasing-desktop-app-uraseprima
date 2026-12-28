@@ -80,6 +80,11 @@ namespace PurchasingUP.Modules
             btnBuatOp.Visible = UserSession.CanCreateOp;
             btnBuatOp.Click += BtnBuatOp_Click;
 
+            var btnUbah = UiTheme.CreateGhostButton("Ubah OP", 98, 34, UiIcon.Edit);
+            btnUbah.Margin = new Padding(6, 0, 0, 0);
+            btnUbah.Visible = UserSession.CanCreateOp;
+            btnUbah.Click += BtnUbahOp_Click;
+
             var btnCetak = UiTheme.CreateGhostButton("Cetak OP", 104, 34, UiIcon.Print);
             btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetak_Click;
@@ -94,6 +99,7 @@ namespace PurchasingUP.Modules
             btnBatal.Click += BtnBatal_Click;
 
             flwActions.Controls.Add(btnBuatOp);
+            flwActions.Controls.Add(btnUbah);
             flwActions.Controls.Add(btnCetak);
             flwActions.Controls.Add(btnRefresh);
             flwActions.Controls.Add(btnBatal);
@@ -273,6 +279,32 @@ namespace PurchasingUP.Modules
             {
                 if (dlg.ShowDialog(this) == DialogResult.OK)
                     LoadList();
+            }
+        }
+
+        private void BtnUbahOp_Click(object sender, EventArgs e)
+        {
+            if (string.IsNullOrWhiteSpace(_selectedNoOp)) return;
+            try
+            {
+                var op = _repo.GetByNo(_selectedNoOp);
+                if (op == null) return;
+                if (op.Status == "SELESAI" || op.Status == "DIBATALKAN")
+                {
+                    MessageBox.Show($"OP {_selectedNoOp} sudah berstatus {op.Status} sehingga tidak dapat diubah.",
+                        "Info", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
+                }
+
+                using (var dlg = new FrmEditOp(op))
+                {
+                    if (dlg.ShowDialog(this) == DialogResult.OK)
+                        LoadList();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Gagal membuka form ubah OP:\n" + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 

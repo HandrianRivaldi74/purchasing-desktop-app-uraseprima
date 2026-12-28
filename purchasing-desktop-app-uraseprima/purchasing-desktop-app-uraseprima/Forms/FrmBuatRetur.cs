@@ -52,6 +52,7 @@ namespace PurchasingUP.Forms
             MinimumSize = new Size(880, 600);
             BackColor = UiTheme.Canvas;
             Font = UiTheme.FontBody;
+            UiTheme.ApplyFormIcon(this);
 
             var pnlHeader = UiTheme.CreateDialogHeader("Retur Pembelian ke Supplier", "Potong Stok Gudang Otomatis");
 

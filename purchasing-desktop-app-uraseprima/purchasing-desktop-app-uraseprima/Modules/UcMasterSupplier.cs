@@ -73,42 +73,15 @@ namespace PurchasingUP.Modules
             pnlLeft.Margin = new Padding(0, 0, 12, 0);
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 48 };
-            _txtSearch = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontBody,
-                Location = new Point(0, 4),
-                Size = new Size(250, 36),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "Cari supplier..."
-            };
-            _txtSearch.TextChanged += (s, e) => ApplyFilter();
+            _txtSearch = UiTheme.CreateSearchBox(0, 4, 240, "Cari supplier...", _ => ApplyFilter(), debounceMs: 180);
 
-            _cmbFilterStatus = new Guna2ComboBox
-            {
-                Location = new Point(260, 4),
-                Size = new Size(115, 36),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDownList,
-                Font = UiTheme.FontBody
-            };
+            _cmbFilterStatus = UiTheme.CreateComboBox(248, 4, 108, editable: false, smallFont: true);
             _cmbFilterStatus.Items.AddRange(new object[] { "SEMUA", "AKTIF", "NONAKTIF" });
             _cmbFilterStatus.SelectedIndex = 0;
             _cmbFilterStatus.SelectedIndexChanged += (s, e) => ApplyFilter();
 
-            var btnRefresh = new Guna2Button
-            {
-                Text = "Muat Ulang",
-                Size = new Size(94, 36),
-                BorderRadius = 6,
-                FillColor = UiTheme.Slate,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnRefresh = UiTheme.CreateGhostButton("Muat Ulang", 108, 34, UiIcon.Refresh);
+            btnRefresh.Dock = DockStyle.Right;
             btnRefresh.Click += (s, e) => LoadGrid();
 
             pnlTool.Controls.Add(_txtSearch);

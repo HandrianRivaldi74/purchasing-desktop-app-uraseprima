@@ -41,6 +41,7 @@ namespace PurchasingUP.Forms
             BackColor = UiTheme.CardBg;
             Font = UiTheme.FontBody;
             DoubleBuffered = true;
+            UiTheme.ApplyFormIcon(this);
 
             // Clean borderless corporate card with native subtle drop shadow
             _borderless = new Guna2BorderlessForm

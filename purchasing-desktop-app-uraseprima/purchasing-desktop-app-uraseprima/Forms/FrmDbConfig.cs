@@ -35,6 +35,7 @@ namespace PurchasingUP.Forms
             Size = new Size(520, 480);
             BackColor = UiTheme.Canvas;
             Font = UiTheme.FontBody;
+            UiTheme.ApplyFormIcon(this);
 
             // Header
             var pnlHeader = new Panel

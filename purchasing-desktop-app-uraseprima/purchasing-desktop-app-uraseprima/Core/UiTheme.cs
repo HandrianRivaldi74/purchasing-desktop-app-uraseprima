@@ -184,6 +184,48 @@ namespace PurchasingUP.Core
             }
         }
 
+        private static Icon _cachedAppIcon;
+
+        public static Icon AppIcon
+        {
+            get
+            {
+                if (_cachedAppIcon != null) return _cachedAppIcon;
+                try
+                {
+                    string asmDir = Path.GetDirectoryName(typeof(UiTheme).Assembly.Location) ?? AppDomain.CurrentDomain.BaseDirectory;
+                    string[] candidates =
+                    {
+                        Path.Combine(asmDir, "Assets", "app_icon.ico"),
+                        Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "app_icon.ico"),
+                        Path.Combine(asmDir, "..", "..", "Assets", "app_icon.ico")
+                    };
+                    foreach (var p in candidates)
+                    {
+                        var full = Path.GetFullPath(p);
+                        if (File.Exists(full))
+                        {
+                            _cachedAppIcon = new Icon(full);
+                            return _cachedAppIcon;
+                        }
+                    }
+                    _cachedAppIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+                }
+                catch { }
+                return _cachedAppIcon;
+            }
+        }
+
+        public static void ApplyFormIcon(Form form)
+        {
+            if (form == null) return;
+            try
+            {
+                if (AppIcon != null) form.Icon = AppIcon;
+            }
+            catch { }
+        }
+
         public static Image LoadBrandLogo(bool whiteVariant = true)
         {
             string fileName = whiteVariant ? "logo_urase_white.png" : "logo_urase_black.png";
@@ -550,18 +592,15 @@ namespace PurchasingUP.Core
 
         public static void AttachComboTextPicker(Guna2TextBox tb, IList<string> items, Action<string> onSelected = null, string emptyHint = "Belum ada data — ketik langsung untuk menambah")
         {
+            AttachComboTextPicker(tb, () => items, onSelected, emptyHint);
+        }
+
+        public static void AttachComboTextPicker(Guna2TextBox tb, Func<IList<string>> getItems, Action<string> onSelected = null, string emptyHint = "Belum ada data — ketik langsung untuk menambah")
+        {
             if (tb == null) return;
 
-            var autoSrc = new AutoCompleteStringCollection();
-            if (items != null)
-            {
-                foreach (var it in items)
-                    if (!string.IsNullOrWhiteSpace(it)) autoSrc.Add(it.Trim());
-            }
-
-            tb.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
-            tb.AutoCompleteSource = AutoCompleteSource.CustomSource;
-            tb.AutoCompleteCustomSource = autoSrc;
+            var initial = getItems?.Invoke();
+            RefreshComboTextPickerSource(tb, initial);
 
             tb.IconRight = UiIcons.Get(UiIcon.ChevronDown, TextMuted, 14);
             tb.IconRightSize = new Size(14, 14);
@@ -570,19 +609,20 @@ namespace PurchasingUP.Core
 
             tb.IconRightClick += (s, e) =>
             {
+                var currentItems = getItems?.Invoke();
                 var menu = new ContextMenuStrip
                 {
                     Font = FontBody,
                     BackColor = Color.White,
                     ShowImageMargin = false,
-                    MaximumSize = new Size(Math.Max(260, tb.Width + 40), 280)
+                    MaximumSize = new Size(Math.Max(200, tb.Width + 40), 280)
                 };
 
                 string kw = (tb.Text ?? string.Empty).Trim();
                 int added = 0;
-                if (items != null)
+                if (currentItems != null)
                 {
-                    foreach (var it in items)
+                    foreach (var it in currentItems)
                     {
                         if (string.IsNullOrWhiteSpace(it)) continue;
                         if (!string.IsNullOrEmpty(kw) && it.IndexOf(kw, StringComparison.OrdinalIgnoreCase) < 0)
@@ -603,9 +643,9 @@ namespace PurchasingUP.Core
                 }
 
                 // Jika filter teks tidak cocok dengan daftar, tampilkan semua agar user tetap bisa pilih
-                if (added == 0 && items != null && items.Count > 0 && !string.IsNullOrEmpty(kw))
+                if (added == 0 && currentItems != null && currentItems.Count > 0 && !string.IsNullOrEmpty(kw))
                 {
-                    foreach (var it in items)
+                    foreach (var it in currentItems)
                     {
                         if (string.IsNullOrWhiteSpace(it)) continue;
                         string val = it.Trim();
@@ -630,6 +670,20 @@ namespace PurchasingUP.Core
 
                 menu.Show(tb, new Point(0, tb.Height + 2));
             };
+        }
+
+        public static void RefreshComboTextPickerSource(Guna2TextBox tb, IList<string> items)
+        {
+            if (tb == null) return;
+            var autoSrc = new AutoCompleteStringCollection();
+            if (items != null)
+            {
+                foreach (var it in items)
+                    if (!string.IsNullOrWhiteSpace(it)) autoSrc.Add(it.Trim());
+            }
+            tb.AutoCompleteMode = AutoCompleteMode.SuggestAppend;
+            tb.AutoCompleteSource = AutoCompleteSource.CustomSource;
+            tb.AutoCompleteCustomSource = autoSrc;
         }
 
         public static void AttachEmptyState(DataGridView dgv, Func<string> messageProvider)

@@ -66,6 +66,7 @@ namespace PurchasingUP.Forms
             MinimumSize = new Size(980, 660);
             BackColor = UiTheme.Canvas;
             Font = UiTheme.FontBody;
+            UiTheme.ApplyFormIcon(this);
 
             // Header
             var pnlHeader = UiTheme.CreateDialogHeader("Buat Order Pembelian (OP)", "PT. Urase Prima · Pembelian");

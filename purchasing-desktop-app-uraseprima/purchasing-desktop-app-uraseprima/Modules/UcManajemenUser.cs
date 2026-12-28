@@ -63,29 +63,10 @@ namespace PurchasingUP.Modules
             pnlLeft.Margin = new Padding(0, 0, 12, 0);
 
             var pnlToolbar = new Panel { Dock = DockStyle.Top, Height = 48 };
-            _txtSearch = new Guna2TextBox
-            {
-                AutoScaleMode = AutoScaleMode.None,
-                Font = UiTheme.FontBody,
-                Location = new Point(0, 4),
-                Size = new Size(260, 36),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                PlaceholderText = "Cari pengguna..."
-            };
-            _txtSearch.TextChanged += (s, e) => ApplyFilter();
+            _txtSearch = UiTheme.CreateSearchBox(0, 4, 260, "Cari pengguna...", _ => ApplyFilter(), debounceMs: 180);
 
-            var btnRefresh = new Guna2Button
-            {
-                Text = "Muat Ulang",
-                Size = new Size(94, 36),
-                BorderRadius = 6,
-                FillColor = UiTheme.Slate,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            var btnRefresh = UiTheme.CreateGhostButton("Muat Ulang", 108, 34, UiIcon.Refresh);
+            btnRefresh.Dock = DockStyle.Right;
             btnRefresh.Click += (s, e) => LoadGrid();
 
             pnlToolbar.Controls.Add(_txtSearch);
@@ -115,17 +96,8 @@ namespace PurchasingUP.Modules
                 AutoSize = true,
                 Location = new Point(0, 8)
             };
-            _btnBaru = new Guna2Button
-            {
-                Text = "+ Baru",
-                Size = new Size(84, 30),
-                BorderRadius = 6,
-                FillColor = UiTheme.Info,
-                ForeColor = Color.White,
-                Font = UiTheme.FontSmallBold,
-                Dock = DockStyle.Right,
-                Cursor = Cursors.Hand
-            };
+            _btnBaru = UiTheme.CreateGhostButton("Baru", 82, 30, UiIcon.Plus);
+            _btnBaru.Dock = DockStyle.Right;
             _btnBaru.Click += (s, e) => ResetForm();
             pnlFormHeader.Controls.Add(_lblFormTitle);
             pnlFormHeader.Controls.Add(_btnBaru);

@@ -41,6 +41,7 @@ namespace PurchasingUP.Forms
             MinimumSize = new Size(1060, 640);
             BackColor = UiTheme.Canvas;
             Font = UiTheme.FontBody;
+            UiTheme.ApplyFormIcon(this);
 
             // 1. Sidebar ramping & bersih (218px)
             _pnlSidebar = new Panel

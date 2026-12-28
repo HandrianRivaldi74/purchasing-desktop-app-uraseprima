@@ -54,7 +54,8 @@ namespace PurchasingUP.Forms
 
         private Label _lblSelectedItem;
         private Guna2TextBox _txtQtyIn;
-        private Guna2ComboBox _cmbSatuanIn;
+        private Guna2TextBox _txtSatuanIn;
+        private readonly List<string> _satuanInOptions = new List<string> { "PCS", "UNIT", "KG", "LITER", "BOX", "ROLL", "SET", "METER" };
         private Guna2TextBox _txtRak;
         private Guna2TextBox _txtBatch;
         private Label _lblMasukDasar;
@@ -78,6 +79,7 @@ namespace PurchasingUP.Forms
             MinimumSize = new Size(980, 660);
             BackColor = UiTheme.Canvas;
             Font = UiTheme.FontBody;
+            UiTheme.ApplyFormIcon(this);
 
             // Header
             var pnlHeader = UiTheme.CreateDialogHeader("Terima Barang (BTB)", "Update Stok Gudang Otomatis");
@@ -283,18 +285,12 @@ namespace PurchasingUP.Forms
             pnlInputBar.Controls.Add(_txtQtyIn);
 
             pnlInputBar.Controls.Add(MakeLabel("Satuan:", 178, 36));
-            _cmbSatuanIn = new Guna2ComboBox
-            {
-                Location = new Point(230, 28),
-                Size = new Size(155, 34),
-                BorderRadius = 6,
-                BorderColor = UiTheme.Border,
-                DropDownStyle = ComboBoxStyle.DropDown,
-                Font = UiTheme.FontSmall
-            };
-            _cmbSatuanIn.SelectedIndexChanged += (s, e) => UpdateMasukDasarPreview();
-            _cmbSatuanIn.TextChanged += (s, e) => UpdateMasukDasarPreview();
-            pnlInputBar.Controls.Add(_cmbSatuanIn);
+            _txtSatuanIn = UiTheme.CreateTextBox(230, 28, 155, "PCS / KG");
+            _txtSatuanIn.Font = UiTheme.FontSmall;
+            _txtSatuanIn.Text = "PCS";
+            _txtSatuanIn.TextChanged += (s, e) => UpdateMasukDasarPreview();
+            UiTheme.AttachComboTextPicker(_txtSatuanIn, () => _satuanInOptions, _ => UpdateMasukDasarPreview());
+            pnlInputBar.Controls.Add(_txtSatuanIn);
 
             pnlInputBar.Controls.Add(MakeLabel("Rak:", 398, 36));
             _txtRak = MakeTextBox(430, 28, 105, "Kode rak");
@@ -654,21 +650,25 @@ namespace PurchasingUP.Forms
 
         private void PopulateSatuanCombo(string satDasar, string satKemasan, decimal qtyPerKemasan)
         {
-            _cmbSatuanIn.Items.Clear();
-            _cmbSatuanIn.Items.Add(satDasar);
+            _satuanInOptions.Clear();
+            _satuanInOptions.Add(satDasar);
             if (!string.IsNullOrWhiteSpace(satKemasan) &&
                 !string.Equals(satKemasan, satDasar, StringComparison.OrdinalIgnoreCase) &&
                 qtyPerKemasan > 1m)
             {
-                _cmbSatuanIn.Items.Add($"{satKemasan} ({qtyPerKemasan:#,##0.##} {satDasar})");
+                _satuanInOptions.Add($"{satKemasan} ({qtyPerKemasan:#,##0.##} {satDasar})");
             }
-            _cmbSatuanIn.SelectedIndex = 0;
+            foreach (var defSat in new[] { "PCS", "UNIT", "KG", "LITER", "BOX", "ROLL", "SET", "METER" })
+                if (!_satuanInOptions.Contains(defSat)) _satuanInOptions.Add(defSat);
+
+            UiTheme.RefreshComboTextPickerSource(_txtSatuanIn, _satuanInOptions);
+            _txtSatuanIn.Text = satDasar;
             UpdateMasukDasarPreview();
         }
 
         private decimal GetSelectedKonversi(out string satInClean)
         {
-            string sel = _cmbSatuanIn.Text.Trim();
+            string sel = _txtSatuanIn.Text.Trim();
             if (!string.IsNullOrWhiteSpace(_selSatuanKemasan) &&
                 _selKonversiDefault > 1m &&
                 sel.StartsWith(_selSatuanKemasan, StringComparison.OrdinalIgnoreCase) &&
