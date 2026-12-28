@@ -214,6 +214,75 @@ namespace PurchasingUP.Adapters
             }
         }
 
+        public DataTable AmbilDaftarBkbLokal(DateTime dari, DateTime sampai, string keyword = "")
+        {
+            var sql = $@"
+                SELECT
+                    b.no_bkb,
+                    @kodeGudang AS asal_gudang,
+                    b.tanggal AS tanggal_bkb,
+                    DATE_FORMAT(b.tanggal, '%d/%m/%Y') AS tgl_bkb_str,
+                    COALESCE(NULLIF(b.bagian, ''), '-') AS bagian_tujuan,
+                    COALESCE(NULLIF(b.sn, ''), '-') AS penerima,
+                    COALESCE(NULLIF(b.gudang, ''), 'OBAT') AS referensi,
+                    COALESCE(b.keterangan, '') AS keperluan,
+                    COUNT(r.id_riwayat) AS jml_item,
+                    COALESCE(SUM(r.jumlah), 0) AS total_qty,
+                    'APP OBAT' AS sumber,
+                    '-' AS exported_str
+                FROM `{Db}`.`go_barang_keluar` b
+                LEFT JOIN `{Db}`.`go_riwayat_barang_keluar` r ON r.no_bkb = b.no_bkb
+                WHERE b.tanggal >= @dari AND b.tanggal <= @sampai";
+
+            var parameters = new List<MySqlParameter>
+            {
+                new MySqlParameter("@kodeGudang", KodeGudang),
+                new MySqlParameter("@dari", dari.Date),
+                new MySqlParameter("@sampai", sampai.Date)
+            };
+
+            if (!string.IsNullOrWhiteSpace(keyword))
+            {
+                sql += @" AND (b.no_bkb LIKE @kw OR b.bagian LIKE @kw OR b.keterangan LIKE @kw
+                               OR b.sn LIKE @kw OR r.kode_obat LIKE @kw OR r.nama_obat LIKE @kw)";
+                parameters.Add(new MySqlParameter("@kw", "%" + keyword.Trim() + "%"));
+            }
+
+            sql += @"
+                GROUP BY b.no_bkb, b.tanggal, b.bagian, b.sn, b.gudang, b.keterangan
+                ORDER BY b.tanggal DESC, b.no_bkb DESC
+                LIMIT 500;";
+
+            using (var conn = DbHelper.CreateConnection(overrideDatabase: Db, overrideHost: Config.DbHost, overridePort: Config.DbPort))
+            {
+                conn.Open();
+                return DbHelper.Query(conn, null, sql, parameters.ToArray());
+            }
+        }
+
+        public DataTable AmbilDetailBkbLokal(string noBkb)
+        {
+            string sql = $@"
+                SELECT
+                    COALESCE(r.kode_obat, '-') AS kode_barang,
+                    r.nama_obat AS nama_barang,
+                    COALESCE(r.jumlah, 0) AS qty_keluar,
+                    COALESCE(NULLIF(r.satuan, ''), m.satuan, '') AS satuan,
+                    COALESCE(NULLIF(r.kode_rak, ''), m.kode_rak, '-') AS kode_rak,
+                    COALESCE(b.keterangan, '') AS keterangan
+                FROM `{Db}`.`go_riwayat_barang_keluar` r
+                LEFT JOIN `{Db}`.`go_barang_keluar` b ON b.no_bkb = r.no_bkb
+                LEFT JOIN `{Db}`.`go_master_obat` m ON m.kode_obat = r.kode_obat
+                WHERE r.no_bkb = @no
+                ORDER BY r.id_riwayat ASC;";
+
+            using (var conn = DbHelper.CreateConnection(overrideDatabase: Db, overrideHost: Config.DbHost, overridePort: Config.DbPort))
+            {
+                conn.Open();
+                return DbHelper.Query(conn, null, sql, new MySqlParameter("@no", noBkb));
+            }
+        }
+
         public void TerapkanBarangMasuk(MySqlConnection conn, MySqlTransaction tx, BtbSyncHeaderDto btb)
         {
             if (btb == null || btb.Items == null || btb.Items.Count == 0)

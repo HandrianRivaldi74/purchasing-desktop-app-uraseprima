@@ -55,3 +55,29 @@ CREATE TABLE IF NOT EXISTS `wh_mutasi_stok` (
     KEY `idx_wh_mut_ref` (`no_referensi`),
     CONSTRAINT `fk_wh_mut_barang` FOREIGN KEY (`id_barang`) REFERENCES `wh_master_barang`(`id_barang`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `wh_barang_keluar` (
+    `no_bkb`      VARCHAR(50)  NOT NULL,
+    `tanggal`     DATE         NOT NULL,
+    `bagian`      VARCHAR(100) NOT NULL,
+    `penerima`    VARCHAR(150) NULL DEFAULT NULL,
+    `referensi`   VARCHAR(100) NULL DEFAULT NULL,
+    `keterangan`  VARCHAR(255) NULL DEFAULT NULL,
+    `created_at`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`no_bkb`),
+    KEY `idx_wh_bkb_tgl` (`tanggal`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `wh_riwayat_barang_keluar` (
+    `id_riwayat`  INT           NOT NULL AUTO_INCREMENT,
+    `no_bkb`      VARCHAR(50)   NOT NULL,
+    `kode_barang` VARCHAR(60)   NOT NULL,
+    `nama_barang` VARCHAR(180)  NOT NULL,
+    `jumlah`      DECIMAL(12,2) NOT NULL,
+    `satuan`      VARCHAR(30)   NULL DEFAULT NULL,
+    `kode_rak`    VARCHAR(30)   NULL DEFAULT NULL,
+    `keterangan`  VARCHAR(255)  NULL DEFAULT NULL,
+    PRIMARY KEY (`id_riwayat`),
+    KEY `idx_wh_bkb_det` (`no_bkb`),
+    CONSTRAINT `fk_wh_bkb_det` FOREIGN KEY (`no_bkb`) REFERENCES `wh_barang_keluar`(`no_bkb`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

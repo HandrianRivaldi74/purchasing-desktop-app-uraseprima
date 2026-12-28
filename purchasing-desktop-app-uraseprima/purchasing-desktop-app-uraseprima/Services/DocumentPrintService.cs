@@ -692,5 +692,118 @@ namespace PurchasingUP.Services
                 // Abaikan bila OS tidak memiliki PDF viewer default
             }
         }
+
+        /// <summary>
+        /// Mencetak Bukti Keluar Barang (BKB) PDF siap print untuk semua gudang (OBAT / ENG / WH).
+        /// </summary>
+        public static string CetakBuktiKeluarBarang(BkbHeaderModel bkb, bool openAfterGenerate = true)
+        {
+            if (bkb == null) throw new ArgumentNullException(nameof(bkb));
+            EnsureLicense();
+
+            string outPath = GetOutputPath("BKB", bkb.NoBkb);
+            string logoPath = ResolveBlackLogoPath();
+
+            Document.Create(container =>
+            {
+                container.Page(page =>
+                {
+                    page.Size(PageSizes.A4);
+                    page.Margin(24);
+                    page.DefaultTextStyle(x => x.FontSize(9).FontFamily("Segoe UI"));
+
+                    page.Header().Column(col =>
+                    {
+                        col.Item().Row(row =>
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                if (!string.IsNullOrEmpty(logoPath))
+                                    c.Item().Height(28).Image(logoPath);
+                                else
+                                    c.Item().Text("PT. URASE PRIMA").Bold().FontSize(13);
+
+                                c.Item().PaddingTop(2).Text("BUKTI KELUAR BARANG (BKB)").Bold().FontSize(12).FontColor("#1A2B4C");
+                            });
+
+                            row.ConstantItem(235).Border(0.75f).BorderColor("#CBD5E1").Padding(6).Column(c =>
+                            {
+                                c.Item().Text($"No. BKB    : {bkb.NoBkb}").Bold();
+                                c.Item().Text($"Tanggal    : {bkb.TanggalBkb.ToString("dd MMMM yyyy", IdCulture)}");
+                                c.Item().Text($"Gudang     : {bkb.AsalGudang}   |   Sumber: {bkb.Sumber}");
+                                if (!string.IsNullOrWhiteSpace(bkb.Referensi) && bkb.Referensi != "-")
+                                    c.Item().Text($"Referensi  : {bkb.Referensi}");
+                            });
+                        });
+
+                        col.Item().PaddingTop(8).LineHorizontal(1).LineColor("#1A2B4C");
+                    });
+
+                    page.Content().PaddingTop(10).Column(col =>
+                    {
+                        col.Item().Border(0.5f).BorderColor("#E2E8F0").Background("#F8FAFC").Padding(8).Row(row =>
+                        {
+                            row.RelativeItem().Column(c =>
+                            {
+                                c.Item().Text("BAGIAN / DEPARTEMEN TUJUAN").FontSize(7.5f).Bold().FontColor("#64748B");
+                                c.Item().Text(bkb.BagianTujuan ?? "-").Bold().FontSize(10.5f);
+                            });
+                            row.ConstantItem(220).Column(c =>
+                            {
+                                c.Item().Text($"Penerima  : {bkb.Penerima ?? "-"}");
+                                if (!string.IsNullOrWhiteSpace(bkb.Keperluan))
+                                    c.Item().Text($"Keperluan : {bkb.Keperluan}");
+                            });
+                        });
+
+                        col.Item().PaddingTop(10).Table(table =>
+                        {
+                            table.ColumnsDefinition(columns =>
+                            {
+                                columns.ConstantColumn(24);
+                                columns.ConstantColumn(96);
+                                columns.RelativeColumn(3.2f);
+                                columns.ConstantColumn(80);
+                                columns.ConstantColumn(58);
+                                columns.RelativeColumn(1.6f);
+                            });
+
+                            table.Header(header =>
+                            {
+                                HeaderCell(header.Cell(), "No", true);
+                                HeaderCell(header.Cell(), "Kode", false);
+                                HeaderCell(header.Cell(), "Nama Barang", false);
+                                HeaderCell(header.Cell(), "Qty Keluar", true);
+                                HeaderCell(header.Cell(), "Rak", true);
+                                HeaderCell(header.Cell(), "Keterangan", false);
+                            });
+
+                            for (int i = 0; i < bkb.Details.Count; i++)
+                            {
+                                var it = bkb.Details[i];
+                                BodyCell(table.Cell(), (i + 1).ToString(), true);
+                                BodyCell(table.Cell(), it.KodeBarang ?? "-", false);
+                                BodyCell(table.Cell(), it.NamaBarang, false);
+                                BodyCell(table.Cell(), $"{it.QtyKeluar:#,##0.##} {it.Satuan}", true);
+                                BodyCell(table.Cell(), string.IsNullOrWhiteSpace(it.KodeRak) ? "-" : it.KodeRak, true);
+                                BodyCell(table.Cell(), it.Keterangan ?? "", false);
+                            }
+                        });
+
+                        col.Item().PaddingTop(26).Row(row =>
+                        {
+                            SignatureBox(row.RelativeItem(), "Diserahkan Oleh (Gudang),", "( ...................... )");
+                            SignatureBox(row.RelativeItem(), "Diterima Oleh,", string.IsNullOrWhiteSpace(bkb.Penerima) || bkb.Penerima == "-" ? "( ...................... )" : bkb.Penerima);
+                            SignatureBox(row.RelativeItem(), "Mengetahui,", "( ...................... )");
+                        });
+                    });
+
+                    page.Footer().AlignRight().Text($"Dicetak {DateTime.Now:dd/MM/yyyy HH:mm} — Purchasing_UP").FontSize(7.5f).FontColor("#64748B");
+                });
+            }).GeneratePdf(outPath);
+
+            if (openAfterGenerate) OpenFile(outPath);
+            return outPath;
+        }
     }
 }

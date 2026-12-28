@@ -143,6 +143,7 @@ namespace PurchasingUP.Forms
             AddNavButton(pnlNavList, "Pengajuan (PP)", "PP", ref y);
             AddNavButton(pnlNavList, "Order Pembelian", "OP", ref y);
             AddNavButton(pnlNavList, "Terima Barang", "BTB", ref y);
+            AddNavButton(pnlNavList, "Keluar Barang", "BKB", ref y);
             AddNavButton(pnlNavList, "Export & Laporan", "EXPORT", ref y);
 
             y += 10;
@@ -314,6 +315,11 @@ namespace PurchasingUP.Forms
                 case "BTB":
                     _lblPageTitle.Text = "Terima Barang (BTB)";
                     view = new UcTerimaBarang();
+                    break;
+
+                case "BKB":
+                    _lblPageTitle.Text = "Keluar Barang (BKB)";
+                    view = new UcKeluarBarang();
                     break;
 
                 case "EXPORT":

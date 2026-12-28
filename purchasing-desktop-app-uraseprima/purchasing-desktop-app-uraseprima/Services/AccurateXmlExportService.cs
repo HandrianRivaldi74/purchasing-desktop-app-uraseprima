@@ -29,6 +29,7 @@ namespace PurchasingUP.Services
     {
         private readonly GudangConfigRepository _gudangRepo = new GudangConfigRepository();
         private readonly BtbRepository _btbRepo = new BtbRepository();
+        private readonly BkbRepository _bkbRepo = new BkbRepository();
 
         /// <summary>
         /// Mengambil daftar BTB khusus untuk 1 gudang (wajib 1 file XML = 1 file .GDB),
@@ -346,6 +347,204 @@ namespace PurchasingUP.Services
                 return byName;
 
             return defaultVendor;
+        }
+
+        // ==================== EXPORT XML ACCURATE 4.2 — BKB (DELIVERYORDER) ====================
+
+        /// <summary>
+        /// Mengambil daftar BKB khusus untuk 1 gudang beserta status anti-dobel export ke ACCURATE.
+        /// </summary>
+        public DataTable GetBkbSiapExport(
+            string kodeGudang,
+            DateTime dari,
+            DateTime sampai,
+            bool hanyaBelumExport,
+            string keyword = "")
+        {
+            var dt = _bkbRepo.GetDaftarBkbTerpadu(dari, sampai, kodeGudang, keyword);
+
+            if (!dt.Columns.Contains("sudah_export"))
+                dt.Columns.Add("sudah_export", typeof(bool));
+            if (!dt.Columns.Contains("pilih"))
+                dt.Columns.Add("pilih", typeof(bool));
+
+            var rowsToRemove = new List<DataRow>();
+            foreach (DataRow r in dt.Rows)
+            {
+                string expStr = r["exported_str"]?.ToString() ?? "BELUM";
+                bool sudah = string.Equals(expStr, "SUDAH", StringComparison.OrdinalIgnoreCase);
+
+                r["sudah_export"] = sudah;
+                r["pilih"] = !sudah;
+
+                if (hanyaBelumExport && sudah)
+                    rowsToRemove.Add(r);
+            }
+
+            foreach (var rem in rowsToRemove)
+                dt.Rows.Remove(rem);
+
+            return dt;
+        }
+
+        /// <summary>
+        /// Mengekspor daftar BKB milik 1 gudang ke file XML ACCURATE Enterprise 4.2
+        /// (NMEXML EximID=1 -> TRANSACTIONS -> DELIVERYORDER) dan menandai anti-dobel di pur_audit_log.
+        /// </summary>
+        public AccurateExportResult ExportBkbListToXml(
+            string kodeGudang,
+            List<BkbHeaderModel> bkbList,
+            string filePath,
+            string customerId = "1000")
+        {
+            if (bkbList == null || bkbList.Count == 0)
+                throw new InvalidOperationException("Pilih minimal 1 BKB untuk di-export.");
+
+            var cfg = _gudangRepo.GetByKode(kodeGudang);
+            if (cfg == null)
+                throw new InvalidOperationException($"Konfigurasi gudang '{kodeGudang}' tidak ditemukan.");
+
+            if (string.IsNullOrWhiteSpace(cfg.AccurateBranchCode))
+                throw new InvalidOperationException(
+                    $"BranchCode ACCURATE untuk gudang {kodeGudang} belum diisi. Lengkapi terlebih dahulu di menu Gudang.");
+
+            string whId = string.IsNullOrWhiteSpace(cfg.AccurateWarehouseId) ? kodeGudang : cfg.AccurateWarehouseId.Trim();
+            string custId = string.IsNullOrWhiteSpace(customerId) ? "1000" : customerId.Trim();
+
+            var result = new AccurateExportResult { FilePath = filePath };
+            var transactionsEl = new XElement("TRANSACTIONS",
+                new XAttribute("OnError", "CONTINUE"));
+
+            int reqId = 1;
+            int transIdBase = 19500;
+
+            foreach (var bkb in bkbList)
+            {
+                if (bkb.Details == null || bkb.Details.Count == 0)
+                {
+                    result.Warnings.Add($"BKB {bkb.NoBkb} dilewati karena tidak memiliki rincian item.");
+                    continue;
+                }
+
+                string bagian = string.IsNullOrWhiteSpace(bkb.BagianTujuan) || bkb.BagianTujuan == "-"
+                    ? "Pelanggan umum"
+                    : bkb.BagianTujuan.Trim();
+                string deskripsi = !string.IsNullOrWhiteSpace(bkb.Keperluan)
+                    ? bkb.Keperluan.Trim()
+                    : $"BKB Gudang {kodeGudang} - {bagian}";
+                string tglIso = bkb.TanggalBkb.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+                var transEl = new XElement("DELIVERYORDER",
+                    new XAttribute("operation", "Add"),
+                    new XAttribute("REQUESTID", reqId.ToString(CultureInfo.InvariantCulture)));
+
+                transEl.Add(new XElement("TRANSACTIONID", (transIdBase + reqId).ToString(CultureInfo.InvariantCulture)));
+
+                int keyId = 1;
+                foreach (var item in bkb.Details)
+                {
+                    var lineEl = new XElement("ITEMLINE",
+                        new XAttribute("operation", "Add"),
+                        new XElement("KeyID", keyId.ToString(CultureInfo.InvariantCulture)),
+                        new XElement("ITEMNO", (item.KodeBarang ?? "").Trim()),
+                        new XElement("QUANTITY", item.QtyKeluar.ToString("0.####", CultureInfo.InvariantCulture)),
+                        new XElement("ITEMUNIT", (item.Satuan ?? "").Trim()),
+                        new XElement("UNITRATIO", "1"),
+                        new XElement("ITEMRESERVED1"),
+                        new XElement("ITEMRESERVED2"),
+                        new XElement("ITEMRESERVED3"),
+                        new XElement("ITEMRESERVED4"),
+                        new XElement("ITEMRESERVED5"),
+                        new XElement("ITEMRESERVED6"),
+                        new XElement("ITEMRESERVED7"),
+                        new XElement("ITEMRESERVED8"),
+                        new XElement("ITEMRESERVED9"),
+                        new XElement("ITEMRESERVED10"),
+                        new XElement("ITEMOVDESC", (item.NamaBarang ?? "").Trim()),
+                        new XElement("UNITPRICE", "0"),
+                        new XElement("ITEMDISCPC"),
+                        new XElement("TAXCODES"),
+                        new XElement("SOSEQ"),
+                        new XElement("BRUTOUNITPRICE", "0"),
+                        new XElement("WAREHOUSEID", whId),
+                        new XElement("QTYCONTROL", "0"),
+                        new XElement("DOSEQ"),
+                        new XElement("DOID")
+                    );
+                    transEl.Add(lineEl);
+                    keyId++;
+                    result.TotalItemLines++;
+                }
+
+                transEl.Add(
+                    new XElement("INVOICENO", bkb.NoBkb ?? ""),
+                    new XElement("INVOICEDATE", tglIso),
+                    new XElement("INVOICEAMOUNT", "0"),
+                    new XElement("PURCHASEORDERNO"),
+                    new XElement("WAREHOUSEID", whId),
+                    new XElement("DESCRIPTION", deskripsi),
+                    new XElement("SHIPDATE", tglIso),
+                    new XElement("DELIVERYORDER", ""),
+                    new XElement("CUSTOMERID", custId),
+                    new XElement("SHIPTO1", bagian),
+                    new XElement("SHIPTO2", string.IsNullOrWhiteSpace(bkb.Penerima) || bkb.Penerima == "-" ? "" : bkb.Penerima.Trim()),
+                    new XElement("SHIPTO3"),
+                    new XElement("SHIPTO4"),
+                    new XElement("SHIPTO5"),
+                    new XElement("CURRENCYNAME", "IDR")
+                );
+
+                transactionsEl.Add(transEl);
+                reqId++;
+                result.TotalBtb++;
+            }
+
+            if (result.TotalBtb == 0)
+                throw new InvalidOperationException("Tidak ada BKB valid yang dapat di-export.");
+
+            var doc = new XDocument(
+                new XDeclaration("1.0", null, null),
+                new XElement("NMEXML",
+                    new XAttribute("EximID", "1"),
+                    new XAttribute("BranchCode", cfg.AccurateBranchCode.Trim()),
+                    new XAttribute("ACCOUNTANTCOPYID", ""),
+                    transactionsEl
+                )
+            );
+
+            using (var writer = new StreamWriter(filePath, false, new UTF8Encoding(false)))
+            {
+                doc.Save(writer);
+            }
+
+            MarkBkbAsExported(kodeGudang, bkbList, Path.GetFileName(filePath));
+            return result;
+        }
+
+        private void MarkBkbAsExported(string kodeGudang, List<BkbHeaderModel> bkbList, string fileName)
+        {
+            using (var conn = DbHelper.CreateConnection())
+            {
+                conn.Open();
+                using (var tx = conn.BeginTransaction())
+                {
+                    try
+                    {
+                        foreach (var bkb in bkbList)
+                        {
+                            if (bkb.Details == null || bkb.Details.Count == 0) continue;
+                            AuditService.Log("EXPORT_XML_BKB_ACCURATE", kodeGudang, bkb.NoBkb,
+                                $"Export XML BKB ACCURATE ({fileName}) sumber {bkb.Sumber}", conn, tx);
+                        }
+                        tx.Commit();
+                    }
+                    catch
+                    {
+                        tx.Rollback();
+                        throw;
+                    }
+                }
+            }
         }
     }
 }

@@ -15,6 +15,7 @@ namespace PurchasingUP.Modules
         private readonly Action<string> _navigate;
         private readonly AuditLogRepository _auditRepo = new AuditLogRepository();
         private readonly BtbRepository _btbRepo = new BtbRepository();
+        private readonly BkbRepository _bkbRepo = new BkbRepository();
         private readonly AccurateXmlExportService _xmlSvc = new AccurateXmlExportService();
 
         private Label _lblKpiPpVal;
@@ -82,8 +83,8 @@ namespace PurchasingUP.Modules
                 RowCount = 1,
                 Margin = new Padding(0)
             };
-            tlpBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 52));
-            tlpBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 48));
+            tlpBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 55));
+            tlpBody.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 45));
             tlpRoot.Controls.Add(tlpBody, 0, 1);
 
             // Kartu Kiri: Ringkasan 3 Gudang
@@ -295,10 +296,12 @@ namespace PurchasingUP.Modules
             {
                 var stats = _auditRepo.GetDashboardStats();
 
-                // Hitung juga BTB bulan ini & belum export lintas aplikasi (Purchasing + APP OBAT + APP ENG)
+                // Hitung juga BTB & BKB bulan ini lintas aplikasi (Purchasing + APP OBAT + APP ENG + APP WH)
                 DateTime awalBulan = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
                 var dtBtbBulan = _btbRepo.GetDaftarBtbTerpadu(awalBulan, DateTime.Today, "SEMUA", "SEMUA", "");
                 int btbBulanTotal = dtBtbBulan.Rows.Count;
+                var dtBkbBulan = _bkbRepo.GetDaftarBkbTerpadu(awalBulan, DateTime.Today, "SEMUA", "");
+                int bkbBulanTotal = dtBkbBulan.Rows.Count;
 
                 int belumExportTotal = 0;
                 foreach (var adp in GudangAdapterFactory.GetActiveAdapters(respectUserAccess: true))
@@ -321,23 +324,31 @@ namespace PurchasingUP.Modules
                 _lblKpiOpSub.Text = stats.TotalOpTelat > 0 ? $"{stats.TotalOpTelat} lewat estimasi datang" : "Semua sesuai jadwal";
                 _lblKpiOpSub.ForeColor = stats.TotalOpTelat > 0 ? UiTheme.Danger : UiTheme.Emerald;
 
-                // KPI 3: BTB Bulan Ini (terpadu lintas aplikasi)
+                // KPI 3: BTB & BKB Bulan Ini (terpadu lintas aplikasi)
                 _lblKpiBtbVal.Text = btbBulanTotal.ToString("N0");
-                _lblKpiBtbSub.Text = $"{stats.TotalBtbHariIni} diterima hari ini";
+                _lblKpiBtbSub.Text = $"{stats.TotalBtbHariIni} hari ini · {bkbBulanTotal} BKB bln ini";
 
                 // KPI 4: Belum Export ACCURATE
                 _lblKpiExpVal.Text = belumExportTotal.ToString("N0");
                 _lblKpiExpSub.Text = belumExportTotal > 0 ? "Siap export ke ACCURATE" : "Semua sudah ter-export";
 
-                // Ringkasan 3 Gudang (tambahkan hitungan BTB bulan ini termasuk aplikasi gudang)
+                // Ringkasan 3 Gudang (tambahkan hitungan BTB & BKB bulan ini termasuk aplikasi gudang)
                 var dtGudang = _auditRepo.GetRingkasanPerGudang();
+                if (!dtGudang.Columns.Contains("bkb_bulan"))
+                    dtGudang.Columns.Add("bkb_bulan", typeof(int));
+
                 foreach (DataRow gr in dtGudang.Rows)
                 {
                     string kd = gr["kode_gudang"]?.ToString();
-                    int cntBulan = 0;
+                    int cntBtb = 0;
                     foreach (DataRow br in dtBtbBulan.Rows)
-                        if (string.Equals(br["asal_gudang"]?.ToString(), kd, StringComparison.OrdinalIgnoreCase)) cntBulan++;
-                    gr["btb_bulan"] = cntBulan;
+                        if (string.Equals(br["asal_gudang"]?.ToString(), kd, StringComparison.OrdinalIgnoreCase)) cntBtb++;
+                    gr["btb_bulan"] = cntBtb;
+
+                    int cntBkb = 0;
+                    foreach (DataRow kr in dtBkbBulan.Rows)
+                        if (string.Equals(kr["asal_gudang"]?.ToString(), kd, StringComparison.OrdinalIgnoreCase)) cntBkb++;
+                    gr["bkb_bulan"] = cntBkb;
                 }
 
                 _dgvGudang.DataSource = dtGudang;
@@ -430,19 +441,20 @@ namespace PurchasingUP.Modules
         {
             if (_dgvGudang.Columns.Count == 0) return;
 
-            string[] visibleCols = { "kode_gudang", "nama_gudang", "pp_aktif", "op_aktif", "btb_bulan", "status_label" };
+            string[] visibleCols = { "kode_gudang", "nama_gudang", "pp_aktif", "op_aktif", "btb_bulan", "bkb_bulan", "status_label" };
             foreach (DataGridViewColumn col in _dgvGudang.Columns)
             {
                 col.Visible = Array.IndexOf(visibleCols, col.Name) >= 0;
                 col.SortMode = DataGridViewColumnSortMode.NotSortable;
             }
 
-            SetFixedCol(_dgvGudang, "kode_gudang", "Gdg", 62);
-            SetHeader(_dgvGudang, "nama_gudang", "Nama Gudang", 100, minWidth: 135);
-            SetFixedCol(_dgvGudang, "status_label", "Status", 82);
-            SetFixedCol(_dgvGudang, "pp_aktif", "PP", 50, DataGridViewContentAlignment.MiddleCenter);
-            SetFixedCol(_dgvGudang, "op_aktif", "OP", 50, DataGridViewContentAlignment.MiddleCenter);
-            SetFixedCol(_dgvGudang, "btb_bulan", "BTB Bln", 74, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedCol(_dgvGudang, "kode_gudang", "Gdg", 56);
+            SetHeader(_dgvGudang, "nama_gudang", "Nama Gudang", 100, minWidth: 140);
+            SetFixedCol(_dgvGudang, "status_label", "Status", 76);
+            SetFixedCol(_dgvGudang, "pp_aktif", "PP", 48, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedCol(_dgvGudang, "op_aktif", "OP", 48, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedCol(_dgvGudang, "btb_bulan", "BTB", 50, DataGridViewContentAlignment.MiddleCenter);
+            SetFixedCol(_dgvGudang, "bkb_bulan", "BKB", 50, DataGridViewContentAlignment.MiddleCenter);
         }
 
         private static void SetFixedCol(DataGridView dgv, string colName, string header, int width,

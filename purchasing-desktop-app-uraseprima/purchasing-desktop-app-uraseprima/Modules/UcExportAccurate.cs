@@ -19,6 +19,7 @@ namespace PurchasingUP.Modules
         private readonly PurchasingReportService _reportService = new PurchasingReportService();
         private readonly GudangConfigRepository _gudangRepo = new GudangConfigRepository();
         private readonly BtbRepository _btbRepo = new BtbRepository();
+        private readonly BkbRepository _bkbRepo = new BkbRepository();
         private readonly ReturPembelianRepository _returRepo = new ReturPembelianRepository();
 
         private Guna2Button _btnTabXml;
@@ -28,6 +29,7 @@ namespace PurchasingUP.Modules
 
         // Tab 1: XML ACCURATE
         private Panel _pnlXml;
+        private Guna2ComboBox _cmbXmlJenis;
         private Guna2ComboBox _cmbXmlGudang;
         private DateTimePicker _dtpXmlDari;
         private DateTimePicker _dtpXmlSampai;
@@ -38,6 +40,7 @@ namespace PurchasingUP.Modules
 
         // Tab 2: Laporan Excel/PDF
         private Panel _pnlLap;
+        private Guna2ComboBox _cmbLapJenis;
         private Guna2ComboBox _cmbLapGudang;
         private DateTimePicker _dtpLapDari;
         private DateTimePicker _dtpLapSampai;
@@ -45,6 +48,7 @@ namespace PurchasingUP.Modules
         private DataGridView _dgvLap;
         private Label _lblLapFooter;
         private List<BtbHeaderModel> _lapData = new List<BtbHeaderModel>();
+        private List<BkbHeaderModel> _lapBkbData = new List<BkbHeaderModel>();
 
         // Tab 3: Retur Pembelian
         private Panel _pnlRetur;
@@ -139,10 +143,24 @@ namespace PurchasingUP.Modules
 
             var pnlTop = new Panel { Dock = DockStyle.Top, Height = 82 };
 
-            _cmbXmlGudang = new Guna2ComboBox
+            _cmbXmlJenis = new Guna2ComboBox
             {
                 Location = new Point(0, 4),
-                Size = new Size(120, 34),
+                Size = new Size(124, 34),
+                BorderRadius = 6,
+                BorderColor = UiTheme.Border,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = UiTheme.FontSmallBold
+            };
+            _cmbXmlJenis.Items.AddRange(new object[] { "BTB (Masuk)", "BKB (Keluar)" });
+            _cmbXmlJenis.SelectedIndex = 0;
+            _cmbXmlJenis.SelectedIndexChanged += (s, e) => LoadXmlList();
+            pnlTop.Controls.Add(_cmbXmlJenis);
+
+            _cmbXmlGudang = new Guna2ComboBox
+            {
+                Location = new Point(130, 4),
+                Size = new Size(92, 34),
                 BorderRadius = 6,
                 BorderColor = UiTheme.Border,
                 DropDownStyle = ComboBoxStyle.DropDownList,
@@ -156,8 +174,8 @@ namespace PurchasingUP.Modules
 
             _dtpXmlDari = new DateTimePicker
             {
-                Location = new Point(128, 7),
-                Size = new Size(110, 32),
+                Location = new Point(228, 7),
+                Size = new Size(104, 32),
                 Format = DateTimePickerFormat.Short,
                 Value = DateTime.Today.AddMonths(-6)
             };
@@ -166,8 +184,8 @@ namespace PurchasingUP.Modules
 
             _dtpXmlSampai = new DateTimePicker
             {
-                Location = new Point(244, 7),
-                Size = new Size(110, 32),
+                Location = new Point(338, 7),
+                Size = new Size(104, 32),
                 Format = DateTimePickerFormat.Short,
                 Value = DateTime.Today
             };
@@ -176,8 +194,8 @@ namespace PurchasingUP.Modules
 
             _chkBelumExport = new Guna2CheckBox
             {
-                Text = "Belum Export Saja",
-                Location = new Point(366, 12),
+                Text = "Belum Export",
+                Location = new Point(452, 12),
                 AutoSize = true,
                 Checked = true,
                 Font = UiTheme.FontSmallBold,
@@ -248,10 +266,13 @@ namespace PurchasingUP.Modules
             _pnlTabHost.Controls.Add(_pnlXml);
         }
 
+        private bool IsXmlBkbMode => _cmbXmlJenis != null && _cmbXmlJenis.SelectedIndex == 1;
+
         private void LoadXmlList()
         {
             if (_cmbXmlGudang.SelectedItem == null) return;
             string gdg = _cmbXmlGudang.SelectedItem.ToString();
+            bool isBkb = IsXmlBkbMode;
 
             var cfg = _gudangRepo.GetByKode(gdg);
             if (cfg != null)
@@ -259,36 +280,63 @@ namespace PurchasingUP.Modules
                 bool ready = !string.IsNullOrWhiteSpace(cfg.AccurateBranchCode);
                 _lblAccConfigInfo.ForeColor = ready ? UiTheme.Emerald : UiTheme.Warning;
                 _lblAccConfigInfo.Text = ready
-                    ? $"Target ACCURATE {gdg}: BranchCode {cfg.AccurateBranchCode} · Warehouse {cfg.AccurateWarehouseId ?? gdg} · AP {cfg.AccurateApAccount ?? "-"} · Default Vendor {cfg.AccurateDefaultVend ?? "-"}"
+                    ? (isBkb
+                        ? $"Target ACCURATE BKB ({gdg}): BranchCode {cfg.AccurateBranchCode} · Warehouse {cfg.AccurateWarehouseId ?? gdg} · Tipe DELIVERYORDER"
+                        : $"Target ACCURATE BTB ({gdg}): BranchCode {cfg.AccurateBranchCode} · Warehouse {cfg.AccurateWarehouseId ?? gdg} · AP {cfg.AccurateApAccount ?? "-"} · Vendor {cfg.AccurateDefaultVend ?? "-"}")
                     : $"Perhatian: BranchCode ACCURATE untuk gudang {gdg} belum diisi — lengkapi dulu di menu Gudang.";
             }
 
             try
             {
-                _dtXml = _xmlService.GetBtbSiapExport(gdg, _dtpXmlDari.Value.Date, _dtpXmlSampai.Value.Date, _chkBelumExport.Checked);
-                _dgvXmlBtb.DataSource = _dtXml;
-
-                string[] vis = { "pilih", "no_btb", "tgl_btb_str", "no_op", "nama_supplier", "no_surat_jalan", "jml_item", "sumber", "exported_str" };
-                foreach (DataGridViewColumn c in _dgvXmlBtb.Columns)
+                if (isBkb)
                 {
-                    c.Visible = Array.IndexOf(vis, c.Name) >= 0;
-                    c.ReadOnly = c.Name != "pilih";
-                }
+                    _dtXml = _xmlService.GetBkbSiapExport(gdg, _dtpXmlDari.Value.Date, _dtpXmlSampai.Value.Date, _chkBelumExport.Checked);
+                    _dgvXmlBtb.DataSource = _dtXml;
 
-                SetCol(_dgvXmlBtb, "pilih", "Pilih", 58, DataGridViewContentAlignment.MiddleCenter);
-                if (_dgvXmlBtb.Columns.Contains("pilih")) _dgvXmlBtb.Columns["pilih"].DisplayIndex = 0;
-                SetCol(_dgvXmlBtb, "no_btb", "No. BTB", 130);
-                SetCol(_dgvXmlBtb, "tgl_btb_str", "Tanggal", 84);
-                SetCol(_dgvXmlBtb, "no_op", "No. OP", 115);
-                SetCol(_dgvXmlBtb, "nama_supplier", "Supplier", 160);
-                SetCol(_dgvXmlBtb, "no_surat_jalan", "Surat Jalan", 95);
-                SetCol(_dgvXmlBtb, "jml_item", "Item", 54, DataGridViewContentAlignment.MiddleCenter);
-                SetCol(_dgvXmlBtb, "sumber", "Sumber", 84);
-                SetCol(_dgvXmlBtb, "exported_str", "Export", 74);
+                    string[] vis = { "pilih", "no_bkb", "tgl_bkb_str", "bagian_tujuan", "penerima", "jml_item", "keperluan", "exported_str" };
+                    foreach (DataGridViewColumn c in _dgvXmlBtb.Columns)
+                    {
+                        c.Visible = Array.IndexOf(vis, c.Name) >= 0;
+                        c.ReadOnly = c.Name != "pilih";
+                    }
+
+                    SetCol(_dgvXmlBtb, "pilih", "Pilih", 54, DataGridViewContentAlignment.MiddleCenter);
+                    if (_dgvXmlBtb.Columns.Contains("pilih")) _dgvXmlBtb.Columns["pilih"].DisplayIndex = 0;
+                    SetCol(_dgvXmlBtb, "no_bkb", "No. BKB", 132);
+                    SetCol(_dgvXmlBtb, "tgl_bkb_str", "Tanggal", 84);
+                    SetCol(_dgvXmlBtb, "bagian_tujuan", "Bagian / Dept", 130);
+                    SetCol(_dgvXmlBtb, "penerima", "Penerima", 130);
+                    SetCol(_dgvXmlBtb, "jml_item", "Item", 50, DataGridViewContentAlignment.MiddleCenter);
+                    SetCol(_dgvXmlBtb, "keperluan", "Keperluan", 170);
+                    SetCol(_dgvXmlBtb, "exported_str", "Export", 72);
+                }
+                else
+                {
+                    _dtXml = _xmlService.GetBtbSiapExport(gdg, _dtpXmlDari.Value.Date, _dtpXmlSampai.Value.Date, _chkBelumExport.Checked);
+                    _dgvXmlBtb.DataSource = _dtXml;
+
+                    string[] vis = { "pilih", "no_btb", "tgl_btb_str", "no_op", "nama_supplier", "no_surat_jalan", "jml_item", "sumber", "exported_str" };
+                    foreach (DataGridViewColumn c in _dgvXmlBtb.Columns)
+                    {
+                        c.Visible = Array.IndexOf(vis, c.Name) >= 0;
+                        c.ReadOnly = c.Name != "pilih";
+                    }
+
+                    SetCol(_dgvXmlBtb, "pilih", "Pilih", 58, DataGridViewContentAlignment.MiddleCenter);
+                    if (_dgvXmlBtb.Columns.Contains("pilih")) _dgvXmlBtb.Columns["pilih"].DisplayIndex = 0;
+                    SetCol(_dgvXmlBtb, "no_btb", "No. BTB", 130);
+                    SetCol(_dgvXmlBtb, "tgl_btb_str", "Tanggal", 84);
+                    SetCol(_dgvXmlBtb, "no_op", "No. OP", 115);
+                    SetCol(_dgvXmlBtb, "nama_supplier", "Supplier", 160);
+                    SetCol(_dgvXmlBtb, "no_surat_jalan", "Surat Jalan", 95);
+                    SetCol(_dgvXmlBtb, "jml_item", "Item", 54, DataGridViewContentAlignment.MiddleCenter);
+                    SetCol(_dgvXmlBtb, "sumber", "Sumber", 84);
+                    SetCol(_dgvXmlBtb, "exported_str", "Export", 74);
+                }
             }
             catch (Exception ex)
             {
-                MessageBox.Show("Gagal memuat daftar BTB:\n" + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show("Gagal memuat daftar dokumen:\n" + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
         }
 
@@ -321,6 +369,55 @@ namespace PurchasingUP.Modules
             _dgvXmlBtb.EndEdit();
 
             string gdg = _cmbXmlGudang.SelectedItem.ToString();
+
+            if (IsXmlBkbMode)
+            {
+                var selectedBkbs = new List<BkbHeaderModel>();
+                foreach (DataRow r in _dtXml.Rows)
+                {
+                    if (!Convert.ToBoolean(r["pilih"])) continue;
+                    var full = _bkbRepo.GetHeaderDanDetailUntukCetak(r["no_bkb"].ToString(), gdg, r);
+                    if (full != null) selectedBkbs.Add(full);
+                }
+
+                if (selectedBkbs.Count == 0)
+                {
+                    MessageBox.Show("Centang minimal 1 BKB untuk di-export.", "Validasi", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+
+                using (var sfd = new SaveFileDialog
+                {
+                    Filter = "ACCURATE XML (*.xml)|*.xml",
+                    FileName = $"ACCURATE_BKB_{gdg}_{DateTime.Now:yyyyMMdd_HHmm}.xml",
+                    Title = $"Simpan File XML ACCURATE BKB ({gdg})"
+                })
+                {
+                    if (sfd.ShowDialog(this) != DialogResult.OK) return;
+
+                    Cursor = Cursors.WaitCursor;
+                    try
+                    {
+                        var res = _xmlService.ExportBkbListToXml(gdg, selectedBkbs, sfd.FileName);
+                        LoadXmlList();
+                        MessageBox.Show(
+                            $"Export XML BKB ACCURATE berhasil!\n\nGudang : {gdg}\nBKB    : {res.TotalBtb} dokumen ({res.TotalItemLines} baris item)\nFile   : {res.FilePath}\n\nImpor melalui ACCURATE 4.2 → File → Export Import Transaction.",
+                            "Export XML Sukses",
+                            MessageBoxButtons.OK,
+                            MessageBoxIcon.Information);
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("Gagal export XML BKB ACCURATE:\n" + ex.Message, "Gagal Export", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    }
+                    finally
+                    {
+                        Cursor = Cursors.Default;
+                    }
+                }
+                return;
+            }
+
             var selectedModels = new List<BtbHeaderModel>();
 
             foreach (DataRow r in _dtXml.Rows)
@@ -376,10 +473,24 @@ namespace PurchasingUP.Modules
 
             var pnlTop = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
-            _cmbLapGudang = new Guna2ComboBox
+            _cmbLapJenis = new Guna2ComboBox
             {
                 Location = new Point(0, 2),
-                Size = new Size(110, 34),
+                Size = new Size(124, 34),
+                BorderRadius = 6,
+                BorderColor = UiTheme.Border,
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = UiTheme.FontSmallBold
+            };
+            _cmbLapJenis.Items.AddRange(new object[] { "Rekap BTB", "Rekap BKB" });
+            _cmbLapJenis.SelectedIndex = 0;
+            _cmbLapJenis.SelectedIndexChanged += (s, e) => LoadLaporanPreview();
+            pnlTop.Controls.Add(_cmbLapJenis);
+
+            _cmbLapGudang = new Guna2ComboBox
+            {
+                Location = new Point(130, 2),
+                Size = new Size(96, 34),
                 BorderRadius = 6,
                 BorderColor = UiTheme.Border,
                 DropDownStyle = ComboBoxStyle.DropDownList,
@@ -392,11 +503,11 @@ namespace PurchasingUP.Modules
             _cmbLapGudang.SelectedIndexChanged += (s, e) => LoadLaporanPreview();
             pnlTop.Controls.Add(_cmbLapGudang);
 
-            _dtpLapDari = new DateTimePicker { Location = new Point(118, 5), Size = new Size(108, 32), Format = DateTimePickerFormat.Short, Value = DateTime.Today.AddMonths(-6) };
+            _dtpLapDari = new DateTimePicker { Location = new Point(232, 5), Size = new Size(104, 32), Format = DateTimePickerFormat.Short, Value = DateTime.Today.AddMonths(-6) };
             _dtpLapDari.ValueChanged += (s, e) => LoadLaporanPreview();
             pnlTop.Controls.Add(_dtpLapDari);
 
-            _dtpLapSampai = new DateTimePicker { Location = new Point(232, 5), Size = new Size(108, 32), Format = DateTimePickerFormat.Short, Value = DateTime.Today };
+            _dtpLapSampai = new DateTimePicker { Location = new Point(342, 5), Size = new Size(104, 32), Format = DateTimePickerFormat.Short, Value = DateTime.Today };
             _dtpLapSampai.ValueChanged += (s, e) => LoadLaporanPreview();
             pnlTop.Controls.Add(_dtpLapSampai);
 
@@ -404,11 +515,11 @@ namespace PurchasingUP.Modules
             {
                 AutoScaleMode = AutoScaleMode.None,
                 Font = UiTheme.FontSmall,
-                Location = new Point(348, 2),
-                Size = new Size(200, 34),
+                Location = new Point(452, 2),
+                Size = new Size(170, 34),
                 BorderRadius = 6,
                 BorderColor = UiTheme.Border,
-                PlaceholderText = "Filter supplier / barang..."
+                PlaceholderText = "Filter supplier / bagian / barang..."
             };
             _txtLapCari.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { e.SuppressKeyPress = true; LoadLaporanPreview(); } };
             pnlTop.Controls.Add(_txtLapCari);
@@ -463,39 +574,74 @@ namespace PurchasingUP.Modules
             _pnlTabHost.Controls.Add(_pnlLap);
         }
 
+        private bool IsLapBkbMode => _cmbLapJenis != null && _cmbLapJenis.SelectedIndex == 1;
+
         private void LoadLaporanPreview()
         {
             if (_cmbLapGudang.SelectedItem == null) return;
             Cursor = Cursors.WaitCursor;
             try
             {
-                _lapData = _reportService.AmbilDataRekapBtb(
-                    _dtpLapDari.Value.Date, _dtpLapSampai.Value.Date,
-                    _cmbLapGudang.SelectedItem.ToString(), _txtLapCari.Text.Trim());
-
-                var dt = new DataTable();
-                dt.Columns.Add("Tanggal", typeof(string));
-                dt.Columns.Add("No. BTB", typeof(string));
-                dt.Columns.Add("Gudang", typeof(string));
-                dt.Columns.Add("Sumber", typeof(string));
-                dt.Columns.Add("Supplier", typeof(string));
-                dt.Columns.Add("Kode", typeof(string));
-                dt.Columns.Add("Nama Barang", typeof(string));
-                dt.Columns.Add("Qty Masuk", typeof(string));
-
-                int totalLines = 0;
-                foreach (var b in _lapData)
+                if (IsLapBkbMode)
                 {
-                    foreach (var it in b.Details)
-                    {
-                        dt.Rows.Add(b.TanggalBtb.ToString("dd/MM/yyyy"), b.NoBtb, b.AsalGudang, b.Sumber,
-                            b.NamaSupplier ?? "-", it.KodeBarang, it.NamaBarang, $"{it.QtyMasukDasar:#,##0.##} {it.SatuanDasar}");
-                        totalLines++;
-                    }
-                }
+                    _lapBkbData = _reportService.AmbilDataRekapBkb(
+                        _dtpLapDari.Value.Date, _dtpLapSampai.Value.Date,
+                        _cmbLapGudang.SelectedItem.ToString(), _txtLapCari.Text.Trim());
 
-                _dgvLap.DataSource = dt;
-                _lblLapFooter.Text = $"{_lapData.Count:N0} dokumen BTB  ·  {totalLines:N0} baris barang";
+                    var dt = new DataTable();
+                    dt.Columns.Add("Tanggal", typeof(string));
+                    dt.Columns.Add("No. BKB", typeof(string));
+                    dt.Columns.Add("Gudang", typeof(string));
+                    dt.Columns.Add("Bagian / Dept", typeof(string));
+                    dt.Columns.Add("Penerima", typeof(string));
+                    dt.Columns.Add("Kode", typeof(string));
+                    dt.Columns.Add("Nama Barang", typeof(string));
+                    dt.Columns.Add("Qty Keluar", typeof(string));
+
+                    int totalLines = 0;
+                    foreach (var b in _lapBkbData)
+                    {
+                        foreach (var it in b.Details)
+                        {
+                            dt.Rows.Add(b.TanggalBkb.ToString("dd/MM/yyyy"), b.NoBkb, b.AsalGudang,
+                                b.BagianTujuan ?? "-", b.Penerima ?? "-", it.KodeBarang, it.NamaBarang, $"{it.QtyKeluar:#,##0.##} {it.Satuan}");
+                            totalLines++;
+                        }
+                    }
+
+                    _dgvLap.DataSource = dt;
+                    _lblLapFooter.Text = $"{_lapBkbData.Count:N0} dokumen BKB  ·  {totalLines:N0} baris barang";
+                }
+                else
+                {
+                    _lapData = _reportService.AmbilDataRekapBtb(
+                        _dtpLapDari.Value.Date, _dtpLapSampai.Value.Date,
+                        _cmbLapGudang.SelectedItem.ToString(), _txtLapCari.Text.Trim());
+
+                    var dt = new DataTable();
+                    dt.Columns.Add("Tanggal", typeof(string));
+                    dt.Columns.Add("No. BTB", typeof(string));
+                    dt.Columns.Add("Gudang", typeof(string));
+                    dt.Columns.Add("Sumber", typeof(string));
+                    dt.Columns.Add("Supplier", typeof(string));
+                    dt.Columns.Add("Kode", typeof(string));
+                    dt.Columns.Add("Nama Barang", typeof(string));
+                    dt.Columns.Add("Qty Masuk", typeof(string));
+
+                    int totalLines = 0;
+                    foreach (var b in _lapData)
+                    {
+                        foreach (var it in b.Details)
+                        {
+                            dt.Rows.Add(b.TanggalBtb.ToString("dd/MM/yyyy"), b.NoBtb, b.AsalGudang, b.Sumber,
+                                b.NamaSupplier ?? "-", it.KodeBarang, it.NamaBarang, $"{it.QtyMasukDasar:#,##0.##} {it.SatuanDasar}");
+                            totalLines++;
+                        }
+                    }
+
+                    _dgvLap.DataSource = dt;
+                    _lblLapFooter.Text = $"{_lapData.Count:N0} dokumen BTB  ·  {totalLines:N0} baris barang";
+                }
             }
             catch (Exception ex)
             {
@@ -509,8 +655,24 @@ namespace PurchasingUP.Modules
 
         private void BtnExportExcel_Click(object sender, EventArgs e)
         {
-            if (_lapData.Count == 0) { MessageBox.Show("Tidak ada data untuk di-export.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             string gdg = _cmbLapGudang.SelectedItem.ToString();
+            if (IsLapBkbMode)
+            {
+                if (_lapBkbData.Count == 0) { MessageBox.Show("Tidak ada data BKB untuk di-export.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                using (var sfd = new SaveFileDialog { Filter = "Excel Workbook (*.xlsx)|*.xlsx", FileName = $"Rekap_BKB_{gdg}_{DateTime.Now:yyyyMMdd}.xlsx" })
+                {
+                    if (sfd.ShowDialog(this) != DialogResult.OK) return;
+                    try
+                    {
+                        _reportService.ExportRekapBkbExcel(_lapBkbData, _dtpLapDari.Value.Date, _dtpLapSampai.Value.Date, gdg, sfd.FileName);
+                        AuditService.Log("EXPORT_EXCEL_BKB", gdg == "SEMUA" ? null : gdg, System.IO.Path.GetFileName(sfd.FileName), $"Export Rekap BKB Excel ({_lapBkbData.Count} BKB)");
+                    }
+                    catch (Exception ex) { MessageBox.Show("Gagal export Excel BKB:\n" + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                }
+                return;
+            }
+
+            if (_lapData.Count == 0) { MessageBox.Show("Tidak ada data untuk di-export.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             using (var sfd = new SaveFileDialog { Filter = "Excel Workbook (*.xlsx)|*.xlsx", FileName = $"Rekap_BTB_{gdg}_{DateTime.Now:yyyyMMdd}.xlsx" })
             {
                 if (sfd.ShowDialog(this) != DialogResult.OK) return;
@@ -525,8 +687,24 @@ namespace PurchasingUP.Modules
 
         private void BtnExportPdf_Click(object sender, EventArgs e)
         {
-            if (_lapData.Count == 0) { MessageBox.Show("Tidak ada data untuk di-export.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             string gdg = _cmbLapGudang.SelectedItem.ToString();
+            if (IsLapBkbMode)
+            {
+                if (_lapBkbData.Count == 0) { MessageBox.Show("Tidak ada data BKB untuk di-export.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
+                using (var sfd = new SaveFileDialog { Filter = "PDF Document (*.pdf)|*.pdf", FileName = $"Rekap_BKB_{gdg}_{DateTime.Now:yyyyMMdd}.pdf" })
+                {
+                    if (sfd.ShowDialog(this) != DialogResult.OK) return;
+                    try
+                    {
+                        _reportService.ExportRekapBkbPdf(_lapBkbData, _dtpLapDari.Value.Date, _dtpLapSampai.Value.Date, gdg, sfd.FileName);
+                        AuditService.Log("EXPORT_PDF_BKB", gdg == "SEMUA" ? null : gdg, System.IO.Path.GetFileName(sfd.FileName), $"Export Rekap BKB PDF ({_lapBkbData.Count} BKB)");
+                    }
+                    catch (Exception ex) { MessageBox.Show("Gagal export PDF BKB:\n" + ex.Message, "Kesalahan", MessageBoxButtons.OK, MessageBoxIcon.Error); }
+                }
+                return;
+            }
+
+            if (_lapData.Count == 0) { MessageBox.Show("Tidak ada data untuk di-export.", "Info", MessageBoxButtons.OK, MessageBoxIcon.Information); return; }
             using (var sfd = new SaveFileDialog { Filter = "PDF Document (*.pdf)|*.pdf", FileName = $"Rekap_BTB_{gdg}_{DateTime.Now:yyyyMMdd}.pdf" })
             {
                 if (sfd.ShowDialog(this) != DialogResult.OK) return;
