@@ -60,42 +60,36 @@ namespace PurchasingUP.Modules
             cardTop.Dock = DockStyle.Fill;
             cardTop.Margin = new Padding(0, 0, 0, 12);
 
-            var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
+            // Toolbar 2 baris yang lega, simetris, dan anti-terpotong di semua ukuran layar
+            var pnlTool = new Panel { Dock = DockStyle.Top, Height = 88, Padding = new Padding(0, 0, 0, 10) };
 
-            _dtpDari = UiTheme.CreateDatePicker(0, 2, 114, DateTime.Today.AddMonths(-6), smallFont: true);
-            _dtpDari.ValueChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_dtpDari);
+            // Baris 1: Pencarian (kiri, lebar fleksibel) + Tombol Aksi (kanan)
+            var pnlRow1 = new Panel { Dock = DockStyle.Top, Height = 40 };
 
-            _dtpSampai = UiTheme.CreateDatePicker(120, 2, 114, DateTime.Today, smallFont: true);
-            _dtpSampai.ValueChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_dtpSampai);
+            var pnlSearchWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, 2, 16, 0), BackColor = Color.Transparent };
+            _txtCari = UiTheme.CreateSearchBox(0, 0, 320, "Cari No. BKB, Bagian, Penerima, Barang...", _ => LoadList());
+            _txtCari.Dock = DockStyle.Fill;
+            pnlSearchWrap.Controls.Add(_txtCari);
 
-            _cmbGudang = UiTheme.CreateComboBox(240, 2, 100, editable: false, smallFont: true);
-            _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_cmbGudang);
-
-            _txtCari = UiTheme.CreateSearchBox(346, 2, 200, "Cari BKB, Bagian, Penerima...", _ => LoadList());
-            pnlTool.Controls.Add(_txtCari);
-
-            // Tombol aksi kanan — hierarki elegan
             var flwActions = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
                 AutoSize = true,
                 FlowDirection = FlowDirection.RightToLeft,
                 WrapContents = false,
-                BackColor = Color.Transparent
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 2, 0, 0)
             };
 
-            var btnCetak = UiTheme.CreateSecondaryButton("Cetak BKB", 108, 34, UiIcon.Print);
+            var btnCetak = UiTheme.CreateSecondaryButton("Cetak BKB", 104, 34, UiIcon.Print);
             btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetakBkb_Click;
 
-            var btnExcel = UiTheme.CreateGhostButton("Rekap Excel", 114, 34, UiIcon.Excel);
+            var btnExcel = UiTheme.CreateGhostButton("Rekap Excel", 112, 34, UiIcon.Excel);
             btnExcel.Margin = new Padding(6, 0, 0, 0);
             btnExcel.Click += BtnExportExcel_Click;
 
-            var btnXml = UiTheme.CreateGhostButton("Export XML", 110, 34, UiIcon.Xml);
+            var btnXml = UiTheme.CreateGhostButton("Export XML", 108, 34, UiIcon.Xml);
             btnXml.Margin = new Padding(6, 0, 0, 0);
             btnXml.Click += BtnExportXmlSingle_Click;
 
@@ -107,7 +101,55 @@ namespace PurchasingUP.Modules
             flwActions.Controls.Add(btnExcel);
             flwActions.Controls.Add(btnXml);
             flwActions.Controls.Add(btnRefresh);
-            pnlTool.Controls.Add(flwActions);
+
+            pnlRow1.Controls.Add(pnlSearchWrap);
+            pnlRow1.Controls.Add(flwActions);
+            pnlSearchWrap.BringToFront();
+
+            // Baris 2: Filter Periode & Gudang dengan ukuran lega
+            var pnlRow2 = new Panel { Dock = DockStyle.Top, Height = 38, Padding = new Padding(0, 4, 0, 0) };
+
+            pnlRow2.Controls.Add(new Label
+            {
+                Text = "Periode",
+                Font = UiTheme.FontSmallBold,
+                ForeColor = UiTheme.TextSecondary,
+                AutoSize = true,
+                Location = new Point(0, 12)
+            });
+
+            _dtpDari = UiTheme.CreateDatePicker(54, 4, 126, DateTime.Today.AddMonths(-6), smallFont: true);
+            _dtpDari.ValueChanged += (s, e) => LoadList();
+            pnlRow2.Controls.Add(_dtpDari);
+
+            pnlRow2.Controls.Add(new Label
+            {
+                Text = "s/d",
+                Font = UiTheme.FontSmall,
+                ForeColor = UiTheme.TextMuted,
+                AutoSize = true,
+                Location = new Point(186, 12)
+            });
+
+            _dtpSampai = UiTheme.CreateDatePicker(212, 4, 126, DateTime.Today, smallFont: true);
+            _dtpSampai.ValueChanged += (s, e) => LoadList();
+            pnlRow2.Controls.Add(_dtpSampai);
+
+            pnlRow2.Controls.Add(new Label
+            {
+                Text = "Gudang",
+                Font = UiTheme.FontSmallBold,
+                ForeColor = UiTheme.TextSecondary,
+                AutoSize = true,
+                Location = new Point(354, 12)
+            });
+
+            _cmbGudang = UiTheme.CreateComboBox(408, 4, 108, editable: false, smallFont: true);
+            _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
+            pnlRow2.Controls.Add(_cmbGudang);
+
+            pnlTool.Controls.Add(pnlRow2);
+            pnlTool.Controls.Add(pnlRow1);
 
             _lblFooter = new Label
             {
