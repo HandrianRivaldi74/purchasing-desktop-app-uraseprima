@@ -61,26 +61,29 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
+            var pnlLeftFilters = new Panel { Dock = DockStyle.Left, Width = 458, BackColor = Color.Transparent };
             _dtpDari = UiTheme.CreateDatePicker(0, 2, 104, DateTime.Today.AddMonths(-6), smallFont: true);
             _dtpDari.ValueChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_dtpDari);
+            pnlLeftFilters.Controls.Add(_dtpDari);
 
             _dtpSampai = UiTheme.CreateDatePicker(110, 2, 104, DateTime.Today, smallFont: true);
             _dtpSampai.ValueChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_dtpSampai);
+            pnlLeftFilters.Controls.Add(_dtpSampai);
 
             _cmbGudang = UiTheme.CreateComboBox(220, 2, 86, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_cmbGudang);
+            pnlLeftFilters.Controls.Add(_cmbGudang);
 
             _cmbSumber = UiTheme.CreateComboBox(312, 2, 142, editable: false, smallFont: true);
             _cmbSumber.Items.AddRange(new object[] { "SEMUA", "PURCHASING", "APLIKASI GUDANG" });
             _cmbSumber.SelectedIndex = 0;
             _cmbSumber.SelectedIndexChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_cmbSumber);
+            pnlLeftFilters.Controls.Add(_cmbSumber);
 
-            _txtCari = UiTheme.CreateSearchBox(460, 2, 126, "Cari BTB, OP...", _ => LoadList());
-            pnlTool.Controls.Add(_txtCari);
+            var pnlSearchWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(4, 2, 14, 0), BackColor = Color.Transparent };
+            _txtCari = UiTheme.CreateSearchBox(0, 0, 140, "Cari BTB, OP...", _ => LoadList());
+            _txtCari.Dock = DockStyle.Fill;
+            pnlSearchWrap.Controls.Add(_txtCari);
 
             // Tombol aksi kanan — hierarki elegan
             var flwActions = new FlowLayoutPanel
@@ -89,23 +92,24 @@ namespace PurchasingUP.Modules
                 AutoSize = true,
                 FlowDirection = FlowDirection.RightToLeft,
                 WrapContents = false,
-                BackColor = Color.Transparent
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 2, 0, 0)
             };
 
-            var btnTerima = UiTheme.CreatePrimaryButton("Terima Barang", 126, 34, UiIcon.Plus);
+            var btnTerima = UiTheme.CreatePrimaryButton("Terima Barang", 108, 34);
             btnTerima.Margin = new Padding(6, 0, 0, 0);
             btnTerima.Visible = UserSession.CanInputBtb;
             btnTerima.Click += BtnTerima_Click;
 
-            var btnCetak = UiTheme.CreateGhostButton("Cetak BTB", 100, 34, UiIcon.Print);
+            var btnCetak = UiTheme.CreateGhostButton("Cetak BTB", 96, 34, UiIcon.Print);
             btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetakBtb_Click;
 
-            var btnBarcode = UiTheme.CreateGhostButton("Stiker", 80, 34, UiIcon.Barcode);
+            var btnBarcode = UiTheme.CreateGhostButton("Stiker", 78, 34, UiIcon.Barcode);
             btnBarcode.Margin = new Padding(6, 0, 0, 0);
             btnBarcode.Click += BtnCetakStiker_Click;
 
-            _btnHapus = UiTheme.CreateDangerSoftButton("Hapus", 80, 34, UiIcon.Trash);
+            _btnHapus = UiTheme.CreateDangerSoftButton("Hapus", 78, 34, UiIcon.Trash);
             _btnHapus.Margin = new Padding(6, 0, 0, 0);
             _btnHapus.Visible = UserSession.CanInputBtb;
             _btnHapus.Click += BtnHapus_Click;
@@ -114,7 +118,11 @@ namespace PurchasingUP.Modules
             flwActions.Controls.Add(btnCetak);
             flwActions.Controls.Add(btnBarcode);
             flwActions.Controls.Add(_btnHapus);
+
+            pnlTool.Controls.Add(pnlSearchWrap);
+            pnlTool.Controls.Add(pnlLeftFilters);
             pnlTool.Controls.Add(flwActions);
+            pnlSearchWrap.BringToFront();
 
             _lblFooter = new Label
             {

@@ -53,18 +53,21 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
+            var pnlLeftFilters = new Panel { Dock = DockStyle.Left, Width = 240, BackColor = Color.Transparent };
             _cmbGudang = UiTheme.CreateComboBox(0, 2, 96, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_cmbGudang);
+            pnlLeftFilters.Controls.Add(_cmbGudang);
 
             _cmbStatus = UiTheme.CreateComboBox(102, 2, 134, editable: false, smallFont: true);
             _cmbStatus.Items.AddRange(new object[] { "AKTIF", "SEMUA", "DIPESAN", "PARSIAL", "SELESAI", "DIBATALKAN" });
             _cmbStatus.SelectedIndex = 0;
             _cmbStatus.SelectedIndexChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_cmbStatus);
+            pnlLeftFilters.Controls.Add(_cmbStatus);
 
-            _txtCari = UiTheme.CreateSearchBox(242, 2, 190, "Cari No. OP, Antrian, Supplier...", _ => LoadList());
-            pnlTool.Controls.Add(_txtCari);
+            var pnlSearchWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(4, 2, 14, 0), BackColor = Color.Transparent };
+            _txtCari = UiTheme.CreateSearchBox(0, 0, 200, "Cari No. OP, Antrian, Supplier...", _ => LoadList());
+            _txtCari.Dock = DockStyle.Fill;
+            pnlSearchWrap.Controls.Add(_txtCari);
 
             var flwActions = new FlowLayoutPanel
             {
@@ -72,28 +75,29 @@ namespace PurchasingUP.Modules
                 AutoSize = true,
                 FlowDirection = FlowDirection.RightToLeft,
                 WrapContents = false,
-                BackColor = Color.Transparent
+                BackColor = Color.Transparent,
+                Padding = new Padding(0, 2, 0, 0)
             };
 
-            var btnBuatOp = UiTheme.CreatePrimaryButton("Buat OP", 104, 34, UiIcon.Plus);
+            var btnBuatOp = UiTheme.CreatePrimaryButton("Buat OP", 82, 34);
             btnBuatOp.Margin = new Padding(6, 0, 0, 0);
             btnBuatOp.Visible = UserSession.CanCreateOp;
             btnBuatOp.Click += BtnBuatOp_Click;
 
-            var btnUbah = UiTheme.CreateGhostButton("Ubah OP", 98, 34, UiIcon.Edit);
+            var btnUbah = UiTheme.CreateGhostButton("Ubah OP", 96, 34, UiIcon.Edit);
             btnUbah.Margin = new Padding(6, 0, 0, 0);
             btnUbah.Visible = UserSession.CanCreateOp;
             btnUbah.Click += BtnUbahOp_Click;
 
-            var btnCetak = UiTheme.CreateGhostButton("Cetak OP", 104, 34, UiIcon.Print);
+            var btnCetak = UiTheme.CreateGhostButton("Cetak OP", 96, 34, UiIcon.Print);
             btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetak_Click;
 
-            var btnRefresh = UiTheme.CreateGhostButton("Muat Ulang", 112, 34, UiIcon.Refresh);
+            var btnRefresh = UiTheme.CreateGhostButton("Muat Ulang", 108, 34, UiIcon.Refresh);
             btnRefresh.Margin = new Padding(6, 0, 0, 0);
             btnRefresh.Click += (s, e) => LoadList();
 
-            var btnBatal = UiTheme.CreateDangerSoftButton("Batalkan", 98, 34, UiIcon.Cancel);
+            var btnBatal = UiTheme.CreateDangerSoftButton("Batalkan", 92, 34, UiIcon.Cancel);
             btnBatal.Margin = new Padding(6, 0, 0, 0);
             btnBatal.Visible = UserSession.CanCreateOp;
             btnBatal.Click += BtnBatal_Click;
@@ -103,7 +107,11 @@ namespace PurchasingUP.Modules
             flwActions.Controls.Add(btnCetak);
             flwActions.Controls.Add(btnRefresh);
             flwActions.Controls.Add(btnBatal);
+
+            pnlTool.Controls.Add(pnlSearchWrap);
+            pnlTool.Controls.Add(pnlLeftFilters);
             pnlTool.Controls.Add(flwActions);
+            pnlSearchWrap.BringToFront();
 
             _lblFooter = new Label
             {

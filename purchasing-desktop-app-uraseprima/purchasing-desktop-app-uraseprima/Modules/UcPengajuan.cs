@@ -53,20 +53,23 @@ namespace PurchasingUP.Modules
 
             var pnlTool = new Panel { Dock = DockStyle.Top, Height = 50, Padding = new Padding(0, 2, 0, 12) };
 
+            var pnlLeftFilters = new Panel { Dock = DockStyle.Left, Width = 236, BackColor = Color.Transparent };
             _cmbGudang = UiTheme.CreateComboBox(0, 2, 92, editable: false, smallFont: true);
             _cmbGudang.SelectedIndexChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_cmbGudang);
+            pnlLeftFilters.Controls.Add(_cmbGudang);
 
             _cmbStatus = UiTheme.CreateComboBox(98, 2, 134, editable: false, smallFont: true);
             _cmbStatus.Items.AddRange(new object[] { "AKTIF", "SEMUA", "DIAJUKAN", "DIREVIEW", "DIPESAN", "PARSIAL", "SELESAI", "DIBATALKAN" });
             _cmbStatus.SelectedIndex = 0;
             _cmbStatus.SelectedIndexChanged += (s, e) => LoadList();
-            pnlTool.Controls.Add(_cmbStatus);
+            pnlLeftFilters.Controls.Add(_cmbStatus);
 
-            _txtCari = UiTheme.CreateSearchBox(238, 2, 180, "Cari PP, barang...", _ => LoadList());
-            pnlTool.Controls.Add(_txtCari);
+            var pnlSearchWrap = new Panel { Dock = DockStyle.Fill, Padding = new Padding(4, 2, 14, 0), BackColor = Color.Transparent };
+            _txtCari = UiTheme.CreateSearchBox(0, 0, 200, "Cari PP, barang...", _ => LoadList());
+            _txtCari.Dock = DockStyle.Fill;
+            pnlSearchWrap.Controls.Add(_txtCari);
 
-            // Tombol aksi kanan — hierarki elegan: 1 Primary + 1 Secondary + Utility Outline + Soft Danger
+            // Tombol aksi kanan — ringkas, elegan, tanpa ikon berlebih di tombol utama
             var flwActions = new FlowLayoutPanel
             {
                 Dock = DockStyle.Right,
@@ -74,27 +77,27 @@ namespace PurchasingUP.Modules
                 FlowDirection = FlowDirection.RightToLeft,
                 WrapContents = false,
                 BackColor = Color.Transparent,
-                Padding = new Padding(0)
+                Padding = new Padding(0, 2, 0, 0)
             };
 
-            var btnBuatPp = UiTheme.CreatePrimaryButton("Buat PP", 96, 34, UiIcon.Plus);
+            var btnBuatPp = UiTheme.CreatePrimaryButton("Buat PP", 80, 34);
             btnBuatPp.Margin = new Padding(6, 0, 0, 0);
             btnBuatPp.Click += BtnBuatPp_Click;
 
-            var btnBuatOp = UiTheme.CreateSecondaryButton("Proses ke OP", 120, 34, UiIcon.ArrowRight);
+            var btnBuatOp = UiTheme.CreateSecondaryButton("Proses ke OP", 100, 34);
             btnBuatOp.Margin = new Padding(6, 0, 0, 0);
             btnBuatOp.Visible = UserSession.CanCreateOp;
             btnBuatOp.Click += BtnProsesOp_Click;
 
-            var btnTarikObat = UiTheme.CreateGhostButton("Tarik PP Gudang", 132, 34, UiIcon.Sync);
+            var btnTarikObat = UiTheme.CreateGhostButton("Tarik PP Gudang", 128, 34, UiIcon.Sync);
             btnTarikObat.Margin = new Padding(6, 0, 0, 0);
             btnTarikObat.Click += BtnSinkronPp_Click;
 
-            var btnCetak = UiTheme.CreateGhostButton("Cetak PP", 96, 34, UiIcon.Print);
+            var btnCetak = UiTheme.CreateGhostButton("Cetak PP", 92, 34, UiIcon.Print);
             btnCetak.Margin = new Padding(6, 0, 0, 0);
             btnCetak.Click += BtnCetak_Click;
 
-            var btnBatal = UiTheme.CreateDangerSoftButton("Batalkan", 94, 34, UiIcon.Cancel);
+            var btnBatal = UiTheme.CreateDangerSoftButton("Batalkan", 92, 34, UiIcon.Cancel);
             btnBatal.Margin = new Padding(6, 0, 0, 0);
             btnBatal.Visible = UserSession.CanCreateOp;
             btnBatal.Click += BtnBatal_Click;
@@ -105,7 +108,11 @@ namespace PurchasingUP.Modules
             flwActions.Controls.Add(btnTarikObat);
             flwActions.Controls.Add(btnCetak);
             flwActions.Controls.Add(btnBatal);
+
+            pnlTool.Controls.Add(pnlSearchWrap);
+            pnlTool.Controls.Add(pnlLeftFilters);
             pnlTool.Controls.Add(flwActions);
+            pnlSearchWrap.BringToFront();
 
             _lblFooter = new Label
             {
